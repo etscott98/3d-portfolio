@@ -3,7 +3,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useTexture, Sparkles, MeshReflectorMaterial } from '@react-three/drei';
+import { useTexture, MeshReflectorMaterial } from '@react-three/drei';
+import Dust from './Dust';
 import { hall } from '@/lib/gallery';
 import { marbles } from './marble';
 import { getQuality } from '@/lib/quality';
@@ -140,28 +141,17 @@ export default function Corridor() {
       <LightShafts />
       <EndWalls wall={walls} stone={stone} />
 
-      {/* Dust in the window light: one draw call for the whole hall. */}
-      <Sparkles
-        count={900}
-        // Kept below the vault: dust against the dark ceiling reads as stars.
-        scale={[W * 2, 3.8, LENGTH]}
-        position={[0, 2.1, MID_Z]}
-        size={1.4}
-        speed={0.12}
-        opacity={0.3}
-        color="#f5dfb8"
-        noise={0.8}
-      />
-      {/* Brighter motes where the beams cross the hall, catching the light. */}
-      <Sparkles
-        count={700}
-        scale={[W * 1.1, 3.6, LENGTH]}
-        position={[W * 0.35, 2.4, MID_Z]}
-        size={2.2}
-        speed={0.18}
-        opacity={0.55}
+      {/* Dust in the air, and brighter motes where the beams cross the hall. */}
+      <Dust count={1400} box={[W * 2, 3.8, LENGTH]} center={[0, 2.1, MID_Z]} size={1} opacity={0.45} />
+      <Dust
+        count={1100}
+        box={[W * 1.1, 3.4, LENGTH]}
+        center={[W * 0.35, 2.3, MID_Z]}
+        size={1.5}
+        opacity={0.9}
         color="#ffe2b0"
-        noise={1}
+        speed={1.3}
+        brightness={sunlight}
       />
     </group>
   );

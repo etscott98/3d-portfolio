@@ -18,7 +18,7 @@
 
 export type Vec3 = [number, number, number];
 
-export type PlaceholderKind = 'column' | 'sphere' | 'icosahedron' | 'torus' | 'cone';
+export type PlaceholderKind = 'column' | 'sphere' | 'icosahedron' | 'torus' | 'cone' | 'astrolabe' | 'armillary' | 'globe';
 
 export interface Piece {
   /** GLB path under /public. A `-hd` sibling is loaded as you approach. */
@@ -190,11 +190,14 @@ export const stations: Station[] = [
   },
 ];
 
-/** Small geometric studies shown with the tools, in a row across the hall. */
+/**
+ * The Instruments room (skills): Renaissance scientific instruments in gilt
+ * brass, one per skill group, in a row across the hall.
+ */
 export const studioPieces: Piece[] = [
-  { placeholder: 'icosahedron', position: [-1.8, 0, -80], height: 0.5, plinth: 0.95 },
-  { placeholder: 'torus', position: [0, 0, -80.4], height: 0.55, plinth: 1.1 },
-  { placeholder: 'cone', position: [1.8, 0, -80], height: 0.6, plinth: 0.95 },
+  { placeholder: 'astrolabe', position: [-1.95, 0, -80], rotationY: 0.25, height: 1.15, plinth: 0.85 },
+  { placeholder: 'armillary', position: [0, 0, -80.4], height: 1.25, plinth: 0.9 },
+  { placeholder: 'globe', position: [1.95, 0, -80], rotationY: -0.25, height: 1.15, plinth: 0.85 },
 ];
 
 /** Every piece in the hall, for rendering. */

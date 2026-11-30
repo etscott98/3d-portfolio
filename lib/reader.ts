@@ -77,9 +77,14 @@ export function startTour(title: string, stops: TourStop[]) {
 }
 
 export function tourStep(delta: number) {
+  if (state.tour) tourGo(state.tour.index + delta);
+}
+
+/** Jump to a stop of the current tour by its index. */
+export function tourGo(i: number) {
   const tour = state.tour;
   if (!tour) return;
-  const index = Math.min(tour.stops.length - 1, Math.max(0, tour.index + delta));
+  const index = Math.min(tour.stops.length - 1, Math.max(0, i));
   state = { ...state, tour: { ...tour, index } };
   openCase(tour.stops[index]);
 }

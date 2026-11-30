@@ -51,13 +51,11 @@ export default function Home() {
 
         <Station id="tools" anchor="skills" width="wide" dock="bottom">
           <h2 className="font-display text-4xl text-ivory md:text-5xl">Tools of the trade</h2>
-          <div className="mt-6 grid gap-8 md:grid-cols-2">
-            {[
-              { title: 'Product design', items: skills.productDesign },
-              { title: 'Technical fluency', items: skills.technical },
-            ].map((col) => (
+          <div className="mt-6 grid gap-8 md:grid-cols-3">
+            {skills.map((col) => (
               <div key={col.title}>
-                <h3 className="roman text-sm text-gilt-300">{col.title}</h3>
+                <p className="font-display text-sm italic text-gilt-300/80">{col.instrument}</p>
+                <h3 className="roman mt-0.5 text-sm text-gilt-200">{col.title}</h3>
                 <ul className="mt-3 space-y-2">
                   {col.items.map((item) => (
                     <li key={item} className="flex gap-3 text-sm text-ivory/75">

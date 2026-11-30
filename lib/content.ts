@@ -30,20 +30,43 @@ export const about = {
   ],
 };
 
-export const skills = {
-  productDesign: [
-    'End-to-end process: research, wireframes, UI, developer handoff',
-    'Scalable design systems: tokens, components, documentation',
-    'Accessibility-first workflows (semantic HTML, WCAG)',
-    'Figma (auto layout, variants), Miro, Maze, Adobe CC',
-  ],
-  technical: [
-    'HTML, CSS, JavaScript, TypeScript, React, Next.js',
-    'Web animation and 3D: GSAP, Framer Motion, Three.js',
-    'Node.js, Express, PostgreSQL, REST and GraphQL APIs',
-    'Git/GitHub workflows, CI/CD with Vercel and GitHub Actions',
-  ],
-};
+/**
+ * Skills, in three groups, each shown with an instrument in the Instruments
+ * room: the astrolabe (finding the way), the armillary sphere (a system of
+ * parts working together) and the celestial globe (the whole mapped out).
+ */
+export const skills = [
+  {
+    instrument: 'The astrolabe',
+    title: 'Research & product design',
+    items: [
+      'End-to-end process: research, wireframes, UI, developer handoff',
+      'Naturalistic observation, usability testing, beta programs',
+      'Accessibility-first workflows (semantic HTML, WCAG)',
+      'Figma (auto layout, variants), Miro, Maze, Adobe CC',
+    ],
+  },
+  {
+    instrument: 'The armillary sphere',
+    title: 'Design systems',
+    items: [
+      'Primitive and semantic tokens: colour, type, spacing, radius',
+      'Component libraries with Figma-to-Storybook handoff',
+      'Brand guidelines: tone, imagery and motion',
+      'Motion design with Rive',
+    ],
+  },
+  {
+    instrument: 'The celestial globe',
+    title: 'Engineering',
+    items: [
+      'HTML, CSS, JavaScript, TypeScript, React, Next.js',
+      'Web animation and 3D: GSAP, Three.js',
+      'Node.js, Express, PostgreSQL, REST and GraphQL APIs',
+      'Git workflows, CI/CD with Vercel and GitHub Actions',
+    ],
+  },
+];
 
 export const testimonials = [
   {

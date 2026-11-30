@@ -6,6 +6,7 @@ import { useGLTF } from '@react-three/drei';
 import type { Piece, PlaceholderKind } from '@/lib/gallery';
 import { scrollState, subscribeScroll } from '@/lib/scroll';
 import { marbles, statueMarble } from './marble';
+import Instrument from './Instruments';
 import { getQuality } from '@/lib/quality';
 
 /** The detailed version of a sculpture lives next to the light one. */
@@ -40,6 +41,13 @@ export default function Sculpture({ piece, station = -1 }: { piece: Piece; stati
     <group position={position} rotation-y={rotationY}>
       {piece.model ? (
         <ScannedModel url={piece.model} height={piece.height} plinth={plinth} station={station} />
+      ) : piece.placeholder === 'astrolabe' || piece.placeholder === 'armillary' || piece.placeholder === 'globe' ? (
+        <>
+          {plinth > 0 && <Plinth width={0.62} depth={0.62} height={plinth} />}
+          <group position-y={plinth} scale={piece.height}>
+            <Instrument kind={piece.placeholder} />
+          </group>
+        </>
       ) : piece.placeholder ? (
         <Placeholder kind={piece.placeholder} height={piece.height} plinth={plinth} />
       ) : null}

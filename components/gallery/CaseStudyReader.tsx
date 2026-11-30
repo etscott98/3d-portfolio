@@ -3,7 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { projectData } from '@/lib/projectData';
-import { finishReading, getReader, setReadingProgress, subscribeReader, tourStep } from '@/lib/reader';
+import { finishReading, getReader, setReadingProgress, subscribeReader, tourGo, tourStep, type TourStop } from '@/lib/reader';
 import { ChapterView, Stats, numeral } from '@/components/case-study/Blocks';
 
 /**
@@ -57,8 +57,46 @@ export default function CaseStudyReader() {
     >
       {project && stop && (
         <div role="dialog" aria-label={`${project.title} case study`} className="flex h-full flex-col border-t border-gilt-400/30 bg-ink/95 shadow-[0_0_80px_rgba(0,0,0,0.7)] backdrop-blur md:border-l md:border-t-0">
+          {/* Tour banner: makes it unmistakable that this is a guided tour, and where you are in it. */}
+          {tour && (
+            <div className="border-b border-gilt-400/30 bg-gradient-to-r from-gilt-400/[0.14] to-gilt-400/[0.04] px-5 py-3 md:px-8 md:pt-20">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs uppercase tracking-[0.2em] text-gilt-200">
+                  <span className="text-gilt-300/80">Curated tour · </span>
+                  {tour.title}
+                </p>
+                <p className="shrink-0 text-xs uppercase tracking-[0.2em] text-ivory/60">
+                  Stop {tour.index + 1} of {tour.stops.length}
+                </p>
+              </div>
+              {/* Stops: numbered markers joined by a line; click to jump. */}
+              <ol className="mt-3 flex items-center">
+                {tour.stops.map((s, i) => (
+                  <li key={i} className="flex flex-1 items-center last:flex-none">
+                    <button
+                      type="button"
+                      onClick={() => tourGo(i)}
+                      aria-current={i === tour.index ? 'step' : undefined}
+                      title={projectData[s.project]?.title}
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-display text-sm transition-colors ${
+                        i === tour.index
+                          ? 'border-gilt-300 bg-gilt-400 text-ink'
+                          : i < tour.index
+                            ? 'border-gilt-400/60 text-gilt-200 hover:bg-gilt-400/20'
+                            : 'border-ivory/25 text-ivory/60 hover:border-gilt-400/60 hover:text-gilt-200'
+                      }`}
+                    >
+                      {numeral(i)}
+                    </button>
+                    {i < tour.stops.length - 1 && <span className={`mx-1 h-px flex-1 ${i < tour.index ? 'bg-gilt-400/60' : 'bg-ivory/15'}`} />}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
           {/* Header */}
-          <div className="border-b border-ivory/10 px-5 pb-4 pt-5 md:px-8 md:pt-24">
+          <div className={`border-b border-ivory/10 px-5 pb-4 pt-5 md:px-8 ${tour ? 'md:pt-5' : 'md:pt-24'}`}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="roman text-xs text-gilt-300">
@@ -120,39 +158,64 @@ export default function CaseStudyReader() {
             </div>
           </div>
 
-          {/* Footer: full page link, and tour controls with a clear exit. */}
-          <div className="flex items-center justify-between gap-3 border-t border-ivory/10 px-5 py-3 text-xs uppercase tracking-[0.18em] md:px-8">
-            {tour ? (
-              <>
-                <button type="button" onClick={() => tourStep(-1)} disabled={tour.index === 0} className="text-ivory/70 hover:text-ivory disabled:opacity-30">
-                  ← Previous
+          {/* Footer: on a tour, large Previous / Next buttons that say where they go. */}
+          {tour ? (
+            <div className="grid grid-cols-[auto_1fr] gap-3 border-t border-gilt-400/30 px-5 py-4 md:px-8">
+              <button
+                type="button"
+                onClick={() => tourStep(-1)}
+                disabled={tour.index === 0}
+                className="border border-ivory/25 px-4 py-3 text-xs uppercase tracking-[0.18em] text-ivory/80 transition-colors hover:border-ivory/60 hover:text-ivory disabled:opacity-30"
+              >
+                ← Previous
+              </button>
+              {tour.index < tour.stops.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => tourStep(1)}
+                  className="group flex items-center justify-between gap-3 bg-gilt-400 px-5 py-3 text-left text-ink transition-colors hover:bg-gilt-300"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[10px] uppercase tracking-[0.2em] text-ink/70">Next stop</span>
+                    <span className="block truncate font-display text-lg leading-tight">{stopLabel(tour.stops[tour.index + 1], stop.project)}</span>
+                  </span>
+                  <span className="text-xl transition-transform group-hover:translate-x-1">→</span>
                 </button>
-                <span className="truncate text-center text-ivory/50">
-                  {tour.title} · Stop {tour.index + 1} of {tour.stops.length}
-                </span>
-                {tour.index < tour.stops.length - 1 ? (
-                  <button type="button" onClick={() => tourStep(1)} className="text-gilt-300 hover:text-gilt-200">
-                    Next →
-                  </button>
-                ) : (
-                  <button type="button" onClick={finishReading} className="text-gilt-300 hover:text-gilt-200">
-                    End tour
-                  </button>
-                )}
-              </>
-            ) : (
-              <>
-                <Link href={`/case-study/${stop.project}`} className="text-gilt-300 hover:text-gilt-200">
-                  Full page ↗
-                </Link>
-                <button type="button" onClick={finishReading} className="text-ivory/60 hover:text-ivory">
-                  Back to the gallery
+              ) : (
+                <button
+                  type="button"
+                  onClick={finishReading}
+                  className="flex items-center justify-between gap-3 bg-gilt-400 px-5 py-3 text-left text-ink transition-colors hover:bg-gilt-300"
+                >
+                  <span>
+                    <span className="block text-[10px] uppercase tracking-[0.2em] text-ink/70">Last stop</span>
+                    <span className="block font-display text-lg leading-tight">Finish the tour</span>
+                  </span>
+                  <span className="text-xl">✓</span>
                 </button>
-              </>
-            )}
-          </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3 border-t border-ivory/10 px-5 py-3 text-xs uppercase tracking-[0.18em] md:px-8">
+              <Link href={`/case-study/${stop.project}`} className="text-gilt-300 hover:text-gilt-200">
+                Full page ↗
+              </Link>
+              <button type="button" onClick={finishReading} className="text-ivory/60 hover:text-ivory">
+                Back to the gallery
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
   );
+}
+
+/** What the Next button says: the project, or the chapter when staying in the same project. */
+function stopLabel(next: TourStop, current: string) {
+  const p = projectData[next.project];
+  if (!p) return '';
+  const chapter = p.chapters.find((c) => c.id === next.chapter);
+  if (next.project === current && chapter) return chapter.title;
+  return chapter ? `${p.title}: ${chapter.title}` : p.title;
 }
