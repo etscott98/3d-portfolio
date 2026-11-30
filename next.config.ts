@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   },
   // Performance optimizations
   experimental: {
-    optimizePackageImports: ['lucide-react', '@react-three/fiber', '@react-three/drei'],
+    optimizePackageImports: ['@react-three/fiber', '@react-three/drei'],
   },
 };
 

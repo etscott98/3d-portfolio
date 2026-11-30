@@ -1,51 +1,46 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Lenis from 'lenis';
+import { scrollState, emitScroll, setLenis } from '@/lib/scroll';
 
-interface SmoothScrollProps {
-  children: React.ReactNode;
-}
-
-export default function SmoothScroll({ children }: SmoothScrollProps) {
-  const lenisRef = useRef<Lenis | null>(null);
+/**
+ * The single scroll engine for the site. Lenis smooths wheel input; every
+ * scroll update goes into scrollState (no React state) and notifies listeners.
+ */
+export default function SmoothScroll() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Scroll to top on route change
-    window.scrollTo(0, 0);
-  }, [pathname]);
-
-  useEffect(() => {
-    // Initialize Lenis smooth scroll
-    lenisRef.current = new Lenis({
-      // Make scrolling feel more responsive while staying smooth
-      duration: 0.55,
-      easing: (t) => t,
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      smoothTouch: false,
-      touchMultiplier: 2,
-      infinite: false,
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const lenis = new Lenis({
+      autoRaf: true,
+      // Higher lerp means less smoothing. With reduced motion, follow input exactly.
+      lerp: reduceMotion ? 1 : 0.1,
+      smoothWheel: !reduceMotion,
+      anchors: true,
     });
+    setLenis(lenis);
 
-    // Animation frame loop
-    function raf(time: number) {
-      lenisRef.current?.raf(time);
-      requestAnimationFrame(raf);
-    }
+    const onScroll = () => {
+      scrollState.y = lenis.scroll;
+      scrollState.velocity = lenis.velocity;
+      emitScroll();
+    };
+    lenis.on('scroll', onScroll);
+    onScroll();
 
-    requestAnimationFrame(raf);
-
-    // Cleanup
     return () => {
-      lenisRef.current?.destroy();
+      lenis.destroy();
+      setLenis(null);
     };
   }, []);
 
-  return <>{children}</>;
-}
+  // New page: start at the top, unless we were sent to an anchor.
+  useEffect(() => {
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, [pathname]);
 
+  return null;
+}

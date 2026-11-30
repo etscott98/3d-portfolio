@@ -1,23 +1,223 @@
-'use client';
+import Link from 'next/link';
+import GalleryBackdrop from '@/components/gallery/GalleryBackdrop';
+import StationTracker from '@/components/gallery/StationTracker';
+import Station from '@/components/home/Station';
+import Curator from '@/components/home/Curator';
+import AskCuratorButton from '@/components/home/AskCuratorButton';
+import CuratorDock from '@/components/home/CuratorDock';
+import ExploreButton from '@/components/home/ExploreButton';
+import CaseStudyReader from '@/components/gallery/CaseStudyReader';
+import { projectData, workGroups } from '@/lib/projectData';
+import { site, about, skills, testimonials } from '@/lib/content';
 
-import { useEffect } from 'react';
-import HeroSection from '@/components/home/HeroSection';
-import ProjectShowcase from '@/components/home/ProjectShowcase';
-import TestimonialsSection from '@/components/home/TestimonialsSection';
-import ToolsSection from '@/components/home/ToolsSection';
+const firstSide = workGroups.find((g) => g.kind === 'side')?.id;
 
+// Server-rendered: all copy is in the HTML for search engines and first paint.
+// Only the 3D backdrop, the scroll tracker and the chat run on the client.
 export default function Home() {
-  useEffect(() => {
-    // Ensure page starts at top
-    window.scrollTo(0, 0);
-  }, []);
-
   return (
     <>
-      <HeroSection />
-      <ProjectShowcase />
-      <TestimonialsSection />
-      <ToolsSection />
+      <GalleryBackdrop />
+      <StationTracker />
+      <CuratorDock />
+      <CaseStudyReader />
+
+      {/* A flex column so the curator can reorder rooms with CSS `order`. */}
+      <div data-gallery className="relative z-10 flex flex-col">
+        <Station id="entrance" height="h-[240vh]" width="xl">
+          <h1 className="font-display text-5xl leading-[0.95] text-ivory md:text-6xl">{site.name}</h1>
+          <p className="mt-3 text-sm uppercase tracking-[0.3em] text-gilt-300">{site.role}</p>
+          <p className="mt-4 hidden font-display text-lg italic leading-snug text-ivory/75 md:block">
+            {site.tagline.join(' ')}
+          </p>
+          <Curator />
+          <p className="roman mt-4 animate-pulse text-xs text-ivory/40">Or scroll to walk the gallery</p>
+        </Station>
+
+        {workGroups.map((group) => (
+          <Station
+            key={group.id}
+            id={`work-${group.id}`}
+            anchor={group.id === workGroups[0].id ? 'work' : group.id === firstSide ? 'side-projects' : undefined}
+          >
+            {group.projects.length === 1 ? (
+              <ProjectPlaque id={group.projects[0]} kind={group.kind} />
+            ) : (
+              <GroupPlaque title={group.title} blurb={group.blurb} ids={group.projects} />
+            )}
+          </Station>
+        ))}
+
+        <Station id="tools" anchor="skills" width="wide" dock="bottom">
+          <h2 className="font-display text-4xl text-ivory md:text-5xl">Tools of the trade</h2>
+          <div className="mt-6 grid gap-8 md:grid-cols-2">
+            {[
+              { title: 'Product design', items: skills.productDesign },
+              { title: 'Technical fluency', items: skills.technical },
+            ].map((col) => (
+              <div key={col.title}>
+                <h3 className="roman text-sm text-gilt-300">{col.title}</h3>
+                <ul className="mt-3 space-y-2">
+                  {col.items.map((item) => (
+                    <li key={item} className="flex gap-3 text-sm text-ivory/75">
+                      <span className="mt-2 h-1 w-1 shrink-0 rotate-45 bg-gilt-400" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Station>
+
+        <Station id="testimonials" width="wide">
+          <h2 className="font-display text-4xl text-ivory md:text-5xl">In their words</h2>
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            {testimonials.map((t) => (
+              <figure key={t.org} className="border-l border-gilt-400/30 pl-4">
+                <blockquote className="font-display text-base italic leading-snug text-ivory/85 md:text-lg">
+                  “{t.quote}”
+                </blockquote>
+                <figcaption className="mt-3 text-xs uppercase tracking-[0.2em] text-ivory/50">
+                  {t.author}, {t.org}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </Station>
+
+        <Station id="about" anchor="about">
+          <h2 className="font-display text-4xl text-ivory md:text-5xl">{about.heading}</h2>
+          <p className="mt-4 text-sm leading-relaxed text-ivory/75 md:text-base">{about.body}</p>
+          <dl className="mt-5 space-y-3 border-t border-ivory/10 pt-5 md:mt-6 md:pt-6">
+            {about.timeline.map((t, i) => (
+              <div key={t.year} className={`grid-cols-[3.5rem_1fr] gap-3 ${i < 2 ? 'grid' : 'hidden md:grid'}`}>
+                <dt className="font-display text-lg text-gilt-300">{t.year}</dt>
+                <dd className="text-sm text-ivory/70">
+                  <span className="text-ivory">{t.title}.</span> {t.text}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Station>
+
+        <Station id="contact" anchor="contact" height="h-[220vh]" width="lg">
+          <div>
+            <div>
+              <h2 className="font-display text-4xl text-ivory md:text-5xl">Let&rsquo;s talk</h2>
+              <p className="mt-4 text-ivory/70">
+                Questions about my work, process or availability? Write to me directly, or ask the curator.
+              </p>
+              <ul className="mt-6 space-y-2 text-sm">
+                <li>
+                  <a className="text-gilt-300 hover:text-gilt-200" href={`mailto:${site.email}`}>
+                    {site.email}
+                  </a>
+                </li>
+                <li>
+                  <a className="text-ivory/70 hover:text-ivory" href={site.links.linkedin} target="_blank" rel="noreferrer">
+                    LinkedIn
+                  </a>
+                </li>
+                <li>
+                  <a className="text-ivory/70 hover:text-ivory" href={site.links.github} target="_blank" rel="noreferrer">
+                    GitHub
+                  </a>
+                </li>
+              </ul>
+              <div className="mt-8">
+                <AskCuratorButton />
+              </div>
+            </div>
+          </div>
+        </Station>
+      </div>
     </>
+  );
+}
+
+/** A single case study: title, summary, headline numbers, and ways in. */
+function ProjectPlaque({ id, kind }: { id: string; kind: 'client' | 'side' }) {
+  const p = projectData[id];
+  return (
+    <>
+      <p className="font-display text-sm italic text-ivory/50">
+        {kind === 'side' ? 'Side project' : 'Client work'} · {p.year}
+        {p.wip ? ' · in progress' : ''}
+      </p>
+      <h2 className="mt-1 font-display text-3xl leading-tight text-ivory md:text-4xl">{p.title}</h2>
+      <p className="mt-3 text-sm text-ivory/70 md:text-base">{p.subtitle}</p>
+      <ul className="mt-5 hidden flex-wrap gap-2 md:flex">
+        {p.tags.slice(0, 3).map((tag, i) => (
+          <li key={`${tag}-${i}`} className="border border-ivory/15 px-2.5 py-1 text-xs text-ivory/70">
+            {tag}
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-ivory/10 pt-4 md:mt-6 md:pt-5">
+        {p.impacts.slice(0, 3).map((s, i) => (
+          <div key={`${s.label}-${i}`}>
+            <dt className="font-display text-2xl text-gilt-300">{s.value}</dt>
+            <dd className="mt-1 text-xs leading-snug text-ivory/60">{s.label}</dd>
+          </div>
+        ))}
+      </dl>
+      <WaysIn id={id} />
+    </>
+  );
+}
+
+/** Several case studies from one client, as a short index. */
+function GroupPlaque({ title, blurb, ids }: { title: string; blurb?: string; ids: string[] }) {
+  return (
+    <>
+      <p className="font-display text-sm italic text-ivory/50">Client work · {ids.length} case studies</p>
+      <h2 className="mt-1 font-display text-3xl leading-tight text-ivory md:text-4xl">{title}</h2>
+      {blurb && <p className="mt-3 text-sm text-ivory/70 md:text-base">{blurb}</p>}
+      <ul className="mt-5 divide-y divide-ivory/10 border-y border-ivory/10">
+        {ids.map((id) => {
+          const p = projectData[id];
+          const lead = p.impacts[0];
+          return (
+            <li key={id} className="flex items-center justify-between gap-4 py-3">
+              <ExploreButton project={id} className="group flex-1 text-left">
+                <span className="block text-ivory transition-colors group-hover:text-gilt-200">{p.title}</span>
+                {lead && (
+                  <span className="text-xs text-ivory/55">
+                    {lead.value} {lead.label}
+                  </span>
+                )}
+              </ExploreButton>
+              <Link
+                href={`/case-study/${id}`}
+                aria-label={`${p.title}: full case study`}
+                className="shrink-0 text-xs uppercase tracking-[0.18em] text-ivory/45 hover:text-gilt-200"
+              >
+                Page ↗
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 text-xs text-ivory/45">Choose a study to read it here, beside the statue.</p>
+    </>
+  );
+}
+
+/** Read the case study here in the gallery, or open the full page. */
+function WaysIn({ id }: { id: string }) {
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-7">
+      <ExploreButton
+        project={id}
+        className="group inline-flex items-center gap-3 border border-gilt-400/50 px-4 py-2.5 text-sm uppercase tracking-[0.2em] text-gilt-200 transition-colors hover:bg-gilt-400/10"
+      >
+        Explore here
+        <span className="inline-block transition-transform group-hover:translate-x-1">→</span>
+      </ExploreButton>
+      <Link href={`/case-study/${id}`} className="text-xs uppercase tracking-[0.2em] text-ivory/55 hover:text-ivory">
+        Full case study ↗
+      </Link>
+    </div>
   );
 }

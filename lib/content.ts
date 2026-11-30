@@ -1,0 +1,61 @@
+/**
+ * Site copy for the home page. Case-study content lives in projectData.ts.
+ * The chat assistant's knowledge base is built from this file and projectData.
+ */
+
+export const site = {
+  name: 'Erin Scott',
+  role: 'Lead Product Designer',
+  tagline: ['I design to feel something,', 'code to feel nothing,', 'and live somewhere in between.'],
+  mission: 'Working to make you feel 1% more human.',
+  email: 'lunarspired@gmail.com',
+  links: {
+    linkedin: 'https://www.linkedin.com/in/erin-scott-6369071b2/',
+    github: 'https://github.com/etscott98',
+  },
+};
+
+export const about = {
+  heading: 'Defining a legacy',
+  body: 'Redefining limits, fighting for wins, bringing it all in all ways. Every project is a chance to push boundaries and create products that users love and businesses value.',
+  pillars: [
+    { title: 'Design', text: 'User-centered work backed by research, data, and measurable outcomes.' },
+    { title: 'Build', text: 'Technical execution with modern frameworks, performance, and scale in mind.' },
+    { title: 'Impact', text: '25% fewer support calls, 50% faster workflows, and users who love the product.' },
+  ],
+  timeline: [
+    { year: '2025', title: 'Leading innovation', text: 'Leading product design for AI-powered applications and IoT platforms.' },
+    { year: '2024', title: 'FloLogic mobile redesign', text: 'Complete app overhaul: 50% fewer taps and 25% fewer support calls.' },
+    { year: '2023', title: 'Product designer', text: 'Shipped B2B and consumer products, from internal tools to AI social platforms.' },
+  ],
+};
+
+export const skills = {
+  productDesign: [
+    'End-to-end process: research, wireframes, UI, developer handoff',
+    'Scalable design systems: tokens, components, documentation',
+    'Accessibility-first workflows (semantic HTML, WCAG)',
+    'Figma (auto layout, variants), Miro, Maze, Adobe CC',
+  ],
+  technical: [
+    'HTML, CSS, JavaScript, TypeScript, React, Next.js',
+    'Web animation and 3D: GSAP, Framer Motion, Three.js',
+    'Node.js, Express, PostgreSQL, REST and GraphQL APIs',
+    'Git/GitHub workflows, CI/CD with Vercel and GitHub Actions',
+  ],
+};
+
+export const testimonials = [
+  {
+    quote:
+      'Working with Erin is smooth because she actually understands how things get built. She hands over components that slot straight into our codebase and she catches edge cases before they hit us. It makes our whole team faster.',
+    author: 'Senior Software Engineer',
+    org: 'FloLogic',
+  },
+  {
+    quote:
+      'Erin made my job easy. She handled the visuals, the animations, the feel of the app, and kept delivering stuff I could plug in without back-and-forth. The prototype moved as quickly as it did because she kept pushing clean, thoughtful work.',
+    author: 'Founding Developer',
+    org: 'Circadia',
+  },
+];

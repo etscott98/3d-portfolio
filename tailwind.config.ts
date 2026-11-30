@@ -1,84 +1,34 @@
 import type { Config } from 'tailwindcss';
+import typography from '@tailwindcss/typography';
 
 const config: Config = {
-  content: [
-    './app/**/*.{js,ts,jsx,tsx,mdx}',
-    './components/**/*.{js,ts,jsx,tsx,mdx}',
-    './lib/**/*.{js,ts,jsx,tsx,mdx}',
-  ],
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}', './lib/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        primary: '#6EEAFF',
-        secondary: '#8B5CF6',
-        accent: '#10B981',
+        ink: '#0c0a08',
+        ivory: '#efe8dc',
+        // Gold leaf: the single accent colour.
+        gilt: {
+          50: '#faf5ea',
+          100: '#f2e6c9',
+          200: '#e6cf98',
+          300: '#d9b874',
+          400: '#c9a45c',
+          500: '#b08a43',
+          600: '#8c6b33',
+          700: '#6b5128',
+          800: '#4a381d',
+          900: '#2e2313',
+        },
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
-      },
-      animation: {
-        'fade-in-up': 'fadeInUp 0.6s ease-out forwards',
-        'shimmer': 'shimmer 1.5s infinite',
-      },
-      keyframes: {
-        fadeInUp: {
-          '0%': {
-            opacity: '0',
-            transform: 'translateY(30px)',
-          },
-          '100%': {
-            opacity: '1',
-            transform: 'translateY(0)',
-          },
-        },
-        shimmer: {
-          '0%': {
-            backgroundPosition: '-200% 0',
-          },
-          '100%': {
-            backgroundPosition: '200% 0',
-          },
-        },
-      },
-      backgroundImage: {
-        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
-      },
-      typography: {
-        DEFAULT: {
-          css: {
-            maxWidth: 'none',
-            color: '#cbd5e1',
-            a: {
-              color: '#6EEAFF',
-              '&:hover': {
-                color: '#8B5CF6',
-              },
-            },
-            strong: {
-              color: '#6EEAFF',
-            },
-            h1: {
-              color: '#ffffff',
-            },
-            h2: {
-              color: '#ffffff',
-            },
-            h3: {
-              color: '#ffffff',
-            },
-            h4: {
-              color: '#6EEAFF',
-            },
-          },
-        },
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'Georgia', 'serif'],
       },
     },
   },
-  plugins: [
-    require('@tailwindcss/typography'),
-  ],
+  plugins: [typography],
 };
 
 export default config;
-

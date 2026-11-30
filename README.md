@@ -1,219 +1,105 @@
-# Erin Scott Portfolio v3 - 3D Interactive Experience
+# Erin Scott — Portfolio
 
-A modern, immersive portfolio website featuring 3D graphics, advanced animations, and AI-powered chat, inspired by cutting-edge web experiences like Lando Norris's website.
+A portfolio set in a vaulted Renaissance sculpture gallery, after the Uffizi
+corridor in Florence. Scrolling walks the camera from one sculpture to the next;
+at each stop, scrolling further orbits the piece so you can study it. Each stop
+is one part of the portfolio. A curator (Claude) on the landing view answers
+questions and rearranges the walk to show what you ask for.
 
-## Features
+Next.js 16 · React 19 · React Three Fiber · Lenis · Tailwind · Claude Haiku 5.5
 
-### 🎨 Design & UX
-- **3D Interactive Elements**: Complex 3D models and floating elements using React Three Fiber
-- **Glassmorphism UI**: Modern frosted glass aesthetic throughout
-- **Smooth Scrolling**: Lenis-powered buttery smooth scroll experience
-- **Custom Cursor**: Interactive custom cursor with hover effects
-- **Parallax Effects**: Multi-layer parallax animations for depth
-- **GSAP Animations**: Professional scroll-triggered animations
+## Run it
 
-### 🚀 Technical Highlights
-- **Next.js 14**: Latest App Router with Server Components
-- **TypeScript**: Fully typed for better DX and reliability
-- **React Three Fiber**: 3D graphics powered by Three.js
-- **Framer Motion**: Smooth UI animations and transitions
-- **Tailwind CSS**: Utility-first styling with custom design system
-
-### 💬 AI Chat Integration
-- **RAG-powered Chatbot**: AI assistant with knowledge about Erin's work
-- **Gemini API**: Powered by Google's Gemini 2.0 Flash
-- **Supabase Integration**: Chat history and session management
-- **Vector Search**: PostgreSQL with pgvector for semantic search
-
-### 📱 Mobile Experience
-- **Responsive Design**: Optimized for all screen sizes
-- **Simplified 3D**: Performance-optimized mobile experience
-- **Device Rotation Prompt**: User-friendly orientation guidance
-- **Touch Gestures**: Mobile-optimized interactions
-
-## Getting Started
-
-### Prerequisites
-- Node.js 18+ and npm
-- PostgreSQL database with pgvector extension (optional, for chat)
-- Supabase account (optional, for chat history)
-- Gemini API key (optional, for AI chat)
-
-### Installation
-
-1. **Clone the repository**
-```bash
-git clone <repository-url>
-cd portfolio-v3
-```
-
-2. **Install dependencies**
 ```bash
 npm install
-```
-
-3. **Set up environment variables**
-Create a `.env.local` file in the root directory:
-```env
-# Required for AI chat functionality
-GEMINI_API_KEY=your_gemini_api_key
-
-# Required for chat persistence
-DATABASE_URL=postgresql://user:password@host:port/database
-SUPABASE_URL=your_supabase_url
-SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-4. **Run the development server**
-```bash
+cp .env.example .env.local   # add ANTHROPIC_API_KEY for the chat (optional)
 npm run dev
 ```
 
-5. **Open the application**
-Navigate to [http://localhost:3000](http://localhost:3000)
+## How it fits together
 
-## Project Structure
+| Piece | File |
+| --- | --- |
+| Home page: all copy, server-rendered | `app/page.tsx` |
+| Site copy (bio, skills, testimonials) | `lib/content.ts` |
+| Case studies as chapters of content blocks, and their grouping (`workGroups`) | `lib/projectData.ts` |
+| Chapter rendering, shared by the reader and the full page | `components/case-study/Blocks.tsx` |
+| In-gallery reader and curated tours | `components/gallery/CaseStudyReader.tsx`, `lib/reader.ts` |
+| Full case-study page | `app/case-study/[id]/page.tsx` |
+| **Gallery layout: rooms, pieces, camera poses** | `lib/gallery.ts` |
+| Scroll state (outside React) | `lib/scroll.ts` |
+| Lenis smooth scroll | `components/shared/SmoothScroll.tsx` |
+| Section ↔ camera mapping, room label | `components/gallery/StationTracker.tsx` |
+| Camera path + following spotlight | `components/gallery/CameraRig.tsx` |
+| The vaulted hall (tiling CC0 textures, instanced architecture) | `components/gallery/Corridor.tsx` |
+| Sculptures (light → HD swap), easel portrait | `components/gallery/Sculpture.tsx` |
+| Curator: tools, room catalogue, offline fallback | `lib/curator.ts`, `app/api/chat/route.ts` |
+| Applying the curator's actions (reorder, go to, reset) | `lib/tour.ts`, `components/home/Curator.tsx` |
+| Procedural marble shader | `components/gallery/marble.ts` |
+| Chat API | `app/api/chat/route.ts`, knowledge base in `lib/knowledge.ts` |
 
-```
-portfolio-v3/
-├── app/                          # Next.js App Router
-│   ├── api/                      # API routes
-│   │   ├── chat/                 # AI chat endpoint
-│   │   └── chat-history/         # Chat history endpoint
-│   ├── case-study/[id]/          # Dynamic case study pages
-│   ├── layout.tsx                # Root layout
-│   ├── page.tsx                  # Homepage
-│   └── globals.css               # Global styles
-├── components/
-│   ├── 3d/                       # 3D components
-│   │   ├── Scene3D.tsx           # Main 3D canvas
-│   │   ├── FloatingElements.tsx  # Animated 3D objects
-│   │   └── ProjectModel.tsx      # 3D project displays
-│   ├── home/                     # Homepage sections
-│   │   ├── HeroSection.tsx       # 3D hero with parallax
-│   │   ├── ProjectShowcase.tsx   # 3D project gallery
-│   │   ├── AboutSection.tsx      # Philosophy section
-│   │   ├── TimelineSection.tsx   # Career timeline
-│   │   ├── ToolsSection.tsx      # Skills and tools
-│   │   └── ChatInterface.tsx     # AI chat widget
-│   ├── case-study/               # Case study components
-│   │   ├── CaseStudyHero3D.tsx   # Immersive hero
-│   │   ├── ParallaxContent.tsx   # Scroll animations
-│   │   └── InteractiveGallery.tsx# Image lightbox
-│   └── shared/                   # Shared components
-│       ├── Navigation.tsx        # Animated nav
-│       ├── SmoothScroll.tsx      # Lenis wrapper
-│       ├── LoadingScreen.tsx     # Loading animation
-│       ├── CustomCursor.tsx      # Custom cursor
-│       └── DeviceRotationPrompt.tsx
-├── lib/
-│   ├── projectData.ts            # Portfolio projects data
-│   ├── animations.ts             # GSAP configurations
-│   ├── ai.ts                     # AI/RAG utilities
-│   ├── db.ts                     # Database connection
-│   └── hooks/
-│       └── useIsMobile.ts        # Mobile detection hook
-└── public/
-    └── assets/                   # Images and media
-```
+**Scroll → camera.** Lenis smooths the scroll and writes it to `scrollState`
+(no React state, so scrolling never re-renders the page). `StationTracker`
+measures each visible `<section data-station>` in on-screen order. In the middle
+of a section (while its plaque is up) the camera dwells on the piece and orbits
+it; across section boundaries it walks to the next piece. Plaques fade via a
+`--p` CSS variable.
 
-## Key Technologies
+**Rendering on demand.** The canvas uses `frameloop="demand"`: it draws only
+while the camera or spotlight is moving, and stops when idle.
 
-### Core
-- **Next.js 14**: React framework with App Router
-- **TypeScript**: Type-safe development
-- **Tailwind CSS**: Utility-first CSS framework
+## Editing case studies
 
-### 3D & Animation
-- **React Three Fiber**: React renderer for Three.js
-- **@react-three/drei**: Useful helpers for R3F
-- **Three.js**: 3D graphics library
-- **GSAP**: Professional-grade animation
-- **Framer Motion**: React animation library
-- **Lenis**: Smooth scroll library
+Each project in `lib/projectData.ts` is a list of chapters, each a list of
+blocks (`lead`, `p`, `list`, `cards`, `compare`, `quote`, `callout`, `stats`,
+`figure`, `gallery`, `video`). Inline text supports `**bold**` and `*italic*`.
+Use the shared chapter ids (`overview`, `role`, `problem`, `research`,
+`process`, `solution`, `outcome`, `lessons`) so the curator can find them.
+Lightsource and YGOLab are marked `wip: true` until their content is written.
 
-### AI & Data
-- **Gemini API**: Google's AI model
-- **PostgreSQL**: Database with pgvector
-- **Supabase**: Backend as a service
+## Adding or replacing sculptures
 
-### UI Components
-- **Lucide React**: Beautiful icon set
-- **Next/Image**: Optimized image loading
+1. Get the source model into `assets-src/sculptures/raw/<name>/` (gitignored):
+   - From Sketchfab: put `SKETCHFAB_TOKEN=...` in `.env.local`, then
+     `node scripts/fetch-sketchfab.mjs <model-uid>:<name>` (records the credit in `assets-src/credits.json`).
+   - Or drop an OBJ / glTF there yourself.
+2. In `scripts/build-models.mjs`, add the model to `CONFIG`: its up axis if it isn't Y-up,
+   and `normalMap: true` for low-poly scans whose detail lives in a normal map.
+3. Run `node scripts/build-models.mjs <name>`. Output: `public/models/sculptures/<name>.glb`
+   (~80K triangles, ~270 KB, or ~2 MB with a normal map; upright, 1 unit tall).
+4. Point a piece at it in `lib/gallery.ts` (`model`, `height`, `credit`; it turns to face the well).
 
-## Performance Optimizations
+Each statue gets a light version (shown on arrival) and an `-hd` version that
+loads as you approach it.
 
-- **Dynamic Imports**: Lazy loading for heavy components
-- **Image Optimization**: Next.js Image with AVIF/WebP
-- **Code Splitting**: Automatic route-based splitting
-- **Mobile Simplification**: Reduced 3D complexity on mobile
-- **GPU Acceleration**: Transform/opacity animations
-- **React Suspense**: Progressive loading experience
+The hall's surface textures come from Poly Haven (CC0):
+`node scripts/fetch-textures.mjs`.
 
-## Browser Support
+A ready-made GLB works too, as long as it is Y-up with its base at y=0. Pieces
+without a `model` show a placeholder form.
 
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-- Mobile browsers (iOS Safari, Chrome Mobile)
+## The curator
 
-## Development
+`/api/chat` answers with `claude-haiku-5-5`. The whole portfolio (~10K tokens)
+is sent with each question as a cached system prompt, so there is no vector
+database. It has three tools, which become page actions rather than running on
+the server:
 
-### Available Scripts
+- `go_to(room)`: walk the visitor to one room
+- `arrange_gallery(rooms, title)`: show only these rooms, in this order, like search results
+- `open_case_study(project, chapter)`: open a case study beside its statue, at one chapter
+- `start_tour(title, stops)`: a guided sequence of chapters across projects, with a note per stop
+- `reset_gallery()`: restore the full walk
 
-```bash
-npm run dev      # Start development server
-npm run build    # Build for production
-npm run start    # Start production server
-npm run lint     # Run ESLint
-```
+Visitors can always leave: the reader has Close / Exit tour (and Escape), and a
+curated walk has "Show everything".
 
-### Adding New Projects
+The route returns `{ reply, actions }`; `lib/tour.ts` applies the actions
+(CSS `order` and `hidden` on the sections), and the camera follows the new route.
+Cost is roughly $0.001–0.002 per question. There is a per-IP rate limit.
+Without `ANTHROPIC_API_KEY`, a keyword-matching offline demo stands in, so the
+rearranging can be tried locally.
 
-Edit `lib/projectData.ts` to add new case studies:
+## Deploy
 
-```typescript
-export const projectData: Record<string, Project> = {
-  'project-id': {
-    title: 'Project Title',
-    subtitle: 'Project Description',
-    images: ['/assets/images/projects/...'],
-    overviewTags: ['Tag 1', 'Tag 2'],
-    tools: ['Tool 1', 'Tool 2'],
-    contentBlocks: [...],
-    impacts: [...],
-  },
-};
-```
-
-## Deployment
-
-### Vercel (Recommended)
-
-1. Push code to GitHub
-2. Import project in Vercel
-3. Add environment variables
-4. Deploy
-
-### Other Platforms
-
-Build the project and deploy the `.next` folder:
-
-```bash
-npm run build
-```
-
-## License
-
-© 2025 Erin Scott. All rights reserved.
-
-## Contact
-
-- Email: lunarspired@gmail.com
-- LinkedIn: [Erin Scott](https://linkedin.com/in/erinscott)
-- Portfolio: [Live Site](https://your-domain.com)
-
----
-
-Built with ❤️ using Next.js, React Three Fiber, and modern web technologies.
-# 3d-portfolio
+Vercel: import the repo, set `ANTHROPIC_API_KEY`, deploy.

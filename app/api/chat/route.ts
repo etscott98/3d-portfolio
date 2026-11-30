@@ -1,236 +1,124 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import { toSql } from 'pgvector/pg';
-import { getPool } from '@/lib/db';
-import { embedWithGemini, generateWithGemini, systemPrompt } from '@/lib/ai';
+import Anthropic from '@anthropic-ai/sdk';
+import { knowledgeBase } from '@/lib/knowledge';
+import { site } from '@/lib/content';
+import { CURATOR_INSTRUCTIONS, CURATOR_TOOLS, offlineCurate, toAction } from '@/lib/curator';
+import type { CuratorAction } from '@/lib/tour';
 
-// Rate limiting (simple in-memory store)
-const rateLimits = new Map<string, { count: number; resetTime: number }>();
-const RATE_LIMIT = 20;
-const RATE_WINDOW = 20 * 60 * 1000; // 20 minutes
+/**
+ * The curator. Claude Haiku 5.5 (the cheapest current Claude model) answers
+ * from the site's own content and can rearrange the gallery through tools
+ * (lib/curator.ts). Tool calls are not run here: they become page actions,
+ * returned to the browser with the reply, and applied by lib/tour.ts.
+ *
+ * Response: { reply: string, actions: CuratorAction[] }
+ * Env: ANTHROPIC_API_KEY (without it, a keyword-matching offline demo answers).
+ */
 
-function checkRateLimit(ip: string): boolean {
+const MODEL = 'claude-haiku-5-5';
+const MAX_TURNS = 12;
+const MAX_CHARS = 800;
+
+// Simple per-IP limit. It is per server instance, which is enough to blunt
+// abuse of a portfolio chat; use a shared store if you need a hard cap.
+const hits = new Map<string, { count: number; reset: number }>();
+const LIMIT = 20;
+const WINDOW_MS = 20 * 60 * 1000;
+function allow(ip: string) {
   const now = Date.now();
-  const limit = rateLimits.get(ip);
-
-  if (!limit || now > limit.resetTime) {
-    rateLimits.set(ip, { count: 1, resetTime: now + RATE_WINDOW });
+  const h = hits.get(ip);
+  if (!h || now > h.reset) {
+    hits.set(ip, { count: 1, reset: now + WINDOW_MS });
     return true;
   }
-
-  if (limit.count >= RATE_LIMIT) {
-    return false;
-  }
-
-  limit.count++;
+  if (h.count >= LIMIT) return false;
+  h.count++;
   return true;
 }
 
-// Initialize Supabase client
-const supabase = (process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY)
-  ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY)
-  : null;
+type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
-// Session management
-async function getOrCreateSession(userId: string, userAgent: string | null, ipAddress: string | null) {
-  if (!supabase) return null;
+function parseMessages(body: unknown): Anthropic.MessageParam[] | null {
+  const raw = (body as { messages?: unknown })?.messages;
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const turns = raw.slice(-MAX_TURNS) as ChatTurn[];
+  for (const t of turns) {
+    if ((t?.role !== 'user' && t?.role !== 'assistant') || typeof t.content !== 'string') return null;
+    if (!t.content.trim() || t.content.length > MAX_CHARS * 3) return null;
+  }
+  // Conversations must start with the visitor and end with their question.
+  while (turns.length && turns[0].role !== 'user') turns.shift();
+  const last = turns[turns.length - 1];
+  if (!last || last.role !== 'user' || last.content.length > MAX_CHARS) return null;
+  return turns.map((t) => ({ role: t.role, content: t.content }));
+}
 
+const client = new Anthropic();
+const json = (body: { reply: string; actions: CuratorAction[] }, status = 200) =>
+  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+export async function POST(req: Request) {
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  if (!allow(ip)) return json({ reply: 'You have asked a lot of questions. Please try again in a little while.', actions: [] }, 429);
+
+  const messages = parseMessages(await req.json().catch(() => null));
+  if (!messages) return json({ reply: 'Invalid request.', actions: [] }, 400);
+
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return json(offlineCurate(messages[messages.length - 1].content as string));
+  }
+
+  const actions: CuratorAction[] = [];
+  // Text from each round. After a tool call the curator tends to restate its
+  // first sentence, so only the last round that said anything is shown.
+  const rounds: string[] = [];
   try {
-    const { data: existingSessions } = await supabase
-      .from('chat_sessions')
-      .select('id')
-      .eq('user_id', userId)
-      .gte('session_started_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
-      .is('session_ended_at', null)
-      .order('session_started_at', { ascending: false })
-      .limit(1);
-
-    if (existingSessions && existingSessions.length > 0) {
-      return existingSessions[0].id;
-    }
-
-    const { data: newSession } = await supabase
-      .from('chat_sessions')
-      .insert({
-        user_id: userId,
-        user_agent: userAgent,
-        ip_address: ipAddress
-      })
-      .select('id')
-      .single();
-
-    return newSession?.id || null;
-  } catch (error) {
-    console.error('Session management error:', error);
-    return null;
-  }
-}
-
-async function saveChatMessage(
-  sessionId: string,
-  messageType: 'user' | 'ai',
-  content: string,
-  metadata: Record<string, any> = {}
-) {
-  if (!supabase || !sessionId) return false;
-
-  try {
-    await supabase.from('chat_messages').insert({
-      session_id: sessionId,
-      message_type: messageType,
-      content: content,
-      metadata: metadata
-    });
-    return true;
-  } catch (error) {
-    console.error('Chat message save error:', error);
-    return false;
-  }
-}
-
-async function getRecentChatHistory(sessionId: string, limit = 10) {
-  if (!supabase || !sessionId) return [];
-
-  try {
-    const { data: messages } = await supabase
-      .from('chat_messages')
-      .select('message_type, content, created_at')
-      .eq('session_id', sessionId)
-      .order('created_at', { ascending: false })
-      .limit(limit);
-
-    return messages ? messages.reverse() : [];
-  } catch (error) {
-    console.error('Chat history retrieval error:', error);
-    return [];
-  }
-}
-
-function createContextualQuery(currentQuestion: string, chatHistory: any[]) {
-  if (!chatHistory || chatHistory.length === 0) {
-    return currentQuestion;
-  }
-
-  const recentUserMessages = chatHistory
-    .filter((msg) => msg.message_type === 'user')
-    .slice(-3)
-    .map((msg) => msg.content);
-
-  return [...recentUserMessages, currentQuestion].join(' ');
-}
-
-function buildPrompt(question: string, matches: any[], chatHistory: any[] = []) {
-  const context = matches.map((m, i) => `[${i + 1}] ${m.text}`).join('\n\n---\n\n');
-
-  let conversationHistory = '';
-  if (chatHistory && chatHistory.length > 0) {
-    const recentMessages = chatHistory.slice(-8);
-    conversationHistory = recentMessages
-      .map((msg) => `${msg.message_type.toUpperCase()}: ${msg.content}`)
-      .join('\n');
-  }
-
-  return `${systemPrompt}
-
-${conversationHistory ? `Previous Conversation:\n${conversationHistory}\n\n` : ''}Retrieved Context:
-${context}
-
-Current User Question: ${question}
-
-Please answer the current question using the retrieved context above. If there's relevant conversation history, reference it naturally to maintain continuity. If the context doesn't contain the information needed, use your general knowledge about Erin but mention that you're working with limited context.
-
-IMPORTANT: Do not include numbered references like [1], [2], etc. in your response. Write naturally without citing specific source numbers.`;
-}
-
-export async function POST(req: NextRequest) {
-  const startTime = Date.now();
-  const ip = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown';
-  
-  // Rate limiting
-  if (!checkRateLimit(ip)) {
-    return NextResponse.json(
-      { error: 'Too many requests. Please try again later.' },
-      { status: 429 }
-    );
-  }
-
-  try {
-    const { message, k } = await req.json();
-    const topK = Number.isInteger(k) && k > 0 && k <= 20 ? k : 8;
-
-    if (!message || typeof message !== 'string' || !message.trim()) {
-      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
-    }
-
-    const userAgent = req.headers.get('user-agent');
-    const sessionId = await getOrCreateSession(ip, userAgent, ip);
-    const chatHistory = await getRecentChatHistory(sessionId || '');
-
-    if (sessionId) {
-      await saveChatMessage(sessionId, 'user', message.trim());
-    }
-
-    const pool = getPool();
-    if (!pool || !process.env.GEMINI_API_KEY) {
-      const fallbackResponse = "I don't know. You can contact Erin at lunarspired@gmail.com.";
-      if (sessionId) {
-        await saveChatMessage(sessionId, 'ai', fallbackResponse, {
-          source: 'fallback',
-          response_time_ms: Date.now() - startTime
-        });
-      }
-      return NextResponse.json({ response: fallbackResponse, source: 'fallback' });
-    }
-
-    const contextualQuery = createContextualQuery(message.trim(), chatHistory);
-    const qvec = await embedWithGemini(contextualQuery);
-
-    const { rows: matches } = await pool.query(
-      `select id, doc_id, "order",
-              left(text, 1500) as text,
-              headings, source_path, score
-       from match_chunks($1::vector(768), $2::text, $3::int)`,
-      [toSql(qvec), contextualQuery, topK]
-    );
-
-    if (!matches || matches.length === 0) {
-      const noMatchResponse = "I don't know. You can contact Erin at lunarspired@gmail.com.";
-      if (sessionId) {
-        await saveChatMessage(sessionId, 'ai', noMatchResponse, {
-          source: 'no_matches',
-          response_time_ms: Date.now() - startTime,
-          chunks_found: 0
-        });
-      }
-      return NextResponse.json({
-        response: noMatchResponse,
-        source: 'no_matches',
-        chunks: []
+    // A short tool loop: the curator may call one tool, sees "done", then
+    // finishes its sentence. Two rounds at most.
+    for (let round = 0; round < 2; round++) {
+      const response = await client.messages.create({
+        model: MODEL,
+        max_tokens: 600,
+        // Short answers and simple tool choices: skip thinking to keep cost and latency down.
+        thinking: { type: 'disabled' },
+        system: [
+          { type: 'text', text: CURATOR_INSTRUCTIONS },
+          // The knowledge base is identical on every request, so cache it.
+          { type: 'text', text: knowledgeBase, cache_control: { type: 'ephemeral' } },
+        ],
+        tools: CURATOR_TOOLS,
+        messages,
       });
-    }
 
-    const prompt = buildPrompt(message, matches, chatHistory);
-    const answer = await generateWithGemini(prompt);
-    const finalResponse = answer || "I don't know. You can contact Erin at lunarspired@gmail.com.";
+      if (response.stop_reason === 'refusal') {
+        return json({ reply: `I can't help with that one. For anything else, email ${site.email}.`, actions: [] });
+      }
+      const text = response.content
+        .flatMap((b) => (b.type === 'text' && b.text.trim() ? [b.text.trim()] : []))
+        .join(' ');
+      if (text) rounds.push(text);
 
-    if (sessionId) {
-      await saveChatMessage(sessionId, 'ai', finalResponse, {
-        source: 'rag',
-        response_time_ms: Date.now() - startTime,
-        chunks_found: matches.length,
-        top_chunk_score: matches[0]?.score || 0,
-        has_conversation_context: chatHistory.length > 0
+      const calls = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
+      if (response.stop_reason !== 'tool_use' || calls.length === 0) break;
+
+      const results: Anthropic.ToolResultBlockParam[] = calls.map((call) => {
+        const action = toAction(call.name, call.input);
+        if (action) actions.push(action);
+        return {
+          type: 'tool_result',
+          tool_use_id: call.id,
+          content: action ? 'Done: the gallery has been updated for the visitor.' : 'That did not match any room.',
+          is_error: !action,
+        };
       });
+      messages.push({ role: 'assistant', content: response.content }, { role: 'user', content: results });
     }
-
-    return NextResponse.json({
-      response: finalResponse,
-      source: 'rag',
-      chunks: matches
-    });
-  } catch (err: any) {
-    console.error('RAG API error:', err);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  } catch (err) {
+    if (err instanceof Anthropic.RateLimitError) {
+      return json({ reply: 'The curator is busy right now. Please try again in a moment.', actions: [] }, 503);
+    }
+    console.error('curator error', err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err);
+    return json({ reply: `Something went wrong. You can reach Erin at ${site.email}.`, actions: [] }, 500);
   }
-}
 
+  return json({ reply: rounds[rounds.length - 1] || 'Here you are.', actions });
+}

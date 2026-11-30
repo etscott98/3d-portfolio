@@ -1,0 +1,89 @@
+/**
+ * The in-gallery case-study reader and curated tours.
+ *
+ * openCase() walks the visitor to a project's statue and opens its case study
+ * in a panel beside it. While the panel is open, page scrolling pauses and
+ * reading progress drives the camera's orbit around the statue instead.
+ *
+ * startTour() strings several (project, chapter) stops together with a
+ * curator's note on each; the reader shows Previous / Next / Exit tour.
+ */
+import { stations } from './gallery';
+import { projectData, stationForProject, type ChapterId } from './projectData';
+import { emitScroll, getLenis, scrollState } from './scroll';
+import { applyActions } from './tour';
+
+export interface TourStop {
+  project: string;
+  chapter?: ChapterId;
+  /** The curator's note: why this stop matters to the visitor's question. */
+  note?: string;
+}
+
+export interface ReaderState {
+  open: TourStop | null;
+  tour: { title: string; stops: TourStop[]; index: number } | null;
+}
+
+let state: ReaderState = { open: null, tour: null };
+const listeners = new Set<() => void>();
+
+export const getReader = () => state;
+export function subscribeReader(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+function set(next: ReaderState) {
+  state = next;
+  document.documentElement.toggleAttribute('data-reading', !!next.open);
+  for (const fn of listeners) fn();
+}
+
+/** Orbit phase for the statue being read (0 to 1), from the reader's scroll position. */
+export function setReadingProgress(q: number) {
+  if (!scrollState.reading) return;
+  scrollState.reading.q = Math.min(1, Math.max(0, q));
+  emitScroll();
+}
+
+/** Open a case study beside its statue, optionally at one chapter. */
+export function openCase(stop: TourStop) {
+  if (!projectData[stop.project]) return;
+  const stationId = stationForProject(stop.project);
+  const station = stations.findIndex((s) => s.id === stationId);
+  if (stationId) applyActions([{ type: 'go_to', station: stationId }]);
+  // Reading drives the camera; the page itself holds still under the panel.
+  scrollState.reading = station >= 0 ? { station, q: 0.15 } : null;
+  getLenis()?.stop();
+  set({ ...state, open: stop });
+}
+
+export function closeReader() {
+  scrollState.reading = null;
+  getLenis()?.start();
+  emitScroll();
+  set({ ...state, open: null });
+}
+
+export function startTour(title: string, stops: TourStop[]) {
+  const valid = stops.filter((s) => projectData[s.project]);
+  if (!valid.length) return;
+  state = { ...state, tour: { title, stops: valid, index: 0 } };
+  openCase(valid[0]);
+}
+
+export function tourStep(delta: number) {
+  const tour = state.tour;
+  if (!tour) return;
+  const index = Math.min(tour.stops.length - 1, Math.max(0, tour.index + delta));
+  state = { ...state, tour: { ...tour, index } };
+  openCase(tour.stops[index]);
+}
+
+/** The clear opt-out: end the tour and close the reader. */
+export function exitTour() {
+  state = { ...state, tour: null };
+  closeReader();
+}
