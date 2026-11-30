@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { allPieces, stations } from '@/lib/gallery';
 import Corridor, { preloadCorridor } from './Corridor';
 import Sculpture, { preloadSculptures } from './Sculpture';
+import Plants from './Plants';
 import CameraRig from './CameraRig';
 import MarbleEnvironment from './MarbleEnvironment';
 import Effects from './Effects';
@@ -71,6 +72,12 @@ export default function GalleryCanvas() {
           <Sculpture piece={piece} station={stations.findIndex((s) => s.piece === piece)} />
         </Suspense>
       ))}
+      {/* Greenery along the walls: desktop only, loaded after the statues. */}
+      {quality === 'high' && (
+        <Suspense fallback={null}>
+          <Plants still={reduceMotion} />
+        </Suspense>
+      )}
       <Effects quality={quality} />
     </Canvas>
   );
