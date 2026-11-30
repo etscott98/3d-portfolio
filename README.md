@@ -82,23 +82,26 @@ without a `model` show a placeholder form.
 
 `/api/chat` answers with `claude-haiku-5-5`. The whole portfolio (~10K tokens)
 is sent with each question as a cached system prompt, so there is no vector
-database. It has three tools, which become page actions rather than running on
-the server:
+database.
 
-- `go_to(room)`: walk the visitor to one room
-- `arrange_gallery(rooms, title)`: show only these rooms, in this order, like search results
-- `open_case_study(project, chapter)`: open a case study beside its statue, at one chapter
-- `start_tour(title, stops)`: a guided sequence of chapters across projects, with a note per stop
-- `reset_gallery()`: restore the full walk
+The curator never moves the visitor on its own. It says briefly what in the
+portfolio is relevant, then offers 1 to 4 choices through its one tool,
+`offer_options`. Each choice carries the page action it triggers:
 
-Visitors can always leave: the reader has Close / Exit tour (and Escape), and a
-curated walk has "Show everything".
+- `open`: a case study beside its statue, at one chapter
+- `tour`: a guided sequence of chapters across projects, with a note per stop
+- `arrange`: the gallery filtered and reordered like search results
+- `go_to`: walk to one room
+- `reset`: restore the full walk
 
-The route returns `{ reply, actions }`; `lib/tour.ts` applies the actions
-(CSS `order` and `hidden` on the sections), and the camera follows the new route.
+The route returns `{ reply, options }` in a single API call; the browser runs
+an option's action only when the visitor picks it (`lib/curatorChat.ts`,
+`lib/tour.ts`). Visitors can always leave: the reader has Close / Exit tour
+(and Escape), and a curated walk has "Show everything".
+
 Cost is roughly $0.001–0.002 per question. There is a per-IP rate limit.
-Without `ANTHROPIC_API_KEY`, a keyword-matching offline demo stands in, so the
-rearranging can be tried locally.
+Without `ANTHROPIC_API_KEY`, a keyword-matching offline demo offers choices in
+the same format, so the flow can be tried locally.
 
 ## Deploy
 

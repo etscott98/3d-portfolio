@@ -5,6 +5,7 @@ import { scrollState, subscribeScroll } from '@/lib/scroll';
 import { applyActions, getTour, subscribeTour } from '@/lib/tour';
 import { ask, getCuratorChat, subscribeCuratorChat } from '@/lib/curatorChat';
 import { getReader, subscribeReader } from '@/lib/reader';
+import CuratorOptions from './CuratorOptions';
 
 /**
  * The curator follows you through the gallery: once you leave the landing
@@ -30,13 +31,16 @@ export default function CuratorDock() {
     return subscribeScroll(check);
   }, []);
 
-  // Show each new answer for a while.
+  // Show each new answer. Plain answers fade after a while; answers with
+  // choices stay until the visitor picks one or dismisses them.
+  const hasOptions = chat.options.length > 0;
   useEffect(() => {
     if (!chat.version || !shown) return;
     setBubble(true);
+    if (hasOptions) return;
     const t = setTimeout(() => setBubble(false), 9000);
     return () => clearTimeout(t);
-  }, [chat.version, shown]);
+  }, [chat.version, shown, hasOptions]);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -58,11 +62,16 @@ export default function CuratorDock() {
           {chat.busy ? (
             <p className="animate-pulse font-display italic text-ivory/60">Considering “{chat.question}”…</p>
           ) : (
-            <div className="flex gap-3">
-              <p className="flex-1 font-display text-base leading-snug text-ivory">{chat.reply}</p>
-              <button type="button" onClick={() => setBubble(false)} className="self-start text-ivory/40 hover:text-ivory" aria-label="Dismiss">
-                ×
-              </button>
+            <div>
+              <div className="flex gap-3">
+                <p className="flex-1 font-display text-base leading-snug text-ivory">{chat.reply}</p>
+                <button type="button" onClick={() => setBubble(false)} className="self-start text-ivory/40 hover:text-ivory" aria-label="Dismiss">
+                  ×
+                </button>
+              </div>
+              <div data-lenis-prevent className="max-h-[45svh] overflow-y-auto">
+                <CuratorOptions options={chat.options} compact />
+              </div>
             </div>
           )}
         </div>

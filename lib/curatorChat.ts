@@ -3,7 +3,7 @@
  * that follows you through the gallery. A tiny external store: components
  * read it with useSyncExternalStore and call ask().
  */
-import { applyActions, type CuratorAction } from './tour';
+import { applyActions, type CuratorOption } from './tour';
 
 export type Turn = { role: 'user' | 'assistant'; content: string };
 
@@ -12,16 +12,20 @@ export interface CuratorChatState {
   /** The latest question and answer, for display. */
   question: string | null;
   reply: string | null;
+  /** Choices offered with the latest reply; nothing happens until one is picked. */
+  options: CuratorOption[];
   busy: boolean;
   /** Increments with each reply, so views can react to new answers. */
   version: number;
 }
 
-let state: CuratorChatState = { turns: [], question: null, reply: null, busy: false, version: 0 };
+let state: CuratorChatState = { turns: [], question: null, reply: null, options: [], busy: false, version: 0 };
 const listeners = new Set<() => void>();
 
 const set = (patch: Partial<CuratorChatState>) => {
   state = { ...state, ...patch };
+  // Lets the landing view tuck away its tagline to make room for the answer.
+  document.documentElement.toggleAttribute('data-curator-active', !!(state.busy || state.reply));
   for (const fn of listeners) fn();
 };
 
@@ -37,25 +41,37 @@ export async function ask(text: string) {
   const question = text.trim();
   if (!question || state.busy) return;
   const history: Turn[] = [...state.turns, { role: 'user', content: question }];
-  set({ busy: true, question, reply: null });
+  set({ busy: true, question, reply: null, options: [] });
   try {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: history }),
     });
-    const data = (await res.json()) as { reply: string; actions: CuratorAction[] };
+    const data = (await res.json()) as { reply: string; options?: CuratorOption[] };
+    const options = data.options ?? [];
+    // The assistant turn records what was offered, so follow-ups have context.
+    const offered = options.length ? ` [Offered: ${options.map((o) => o.label).join('; ')}]` : '';
     set({
       reply: data.reply,
-      turns: [...history, { role: 'assistant' as const, content: data.reply }].slice(-8),
+      options,
+      turns: [...history, { role: 'assistant' as const, content: data.reply + offered }].slice(-8),
       version: state.version + 1,
     });
-    if (data.actions?.length) applyActions(data.actions);
   } catch {
     set({ reply: 'Sorry, I lost my train of thought. Please try again, or email Erin directly.', version: state.version + 1 });
   } finally {
     set({ busy: false });
   }
+}
+
+/** The visitor picks an offered option: run its action, and remember the choice. */
+export function choose(option: CuratorOption) {
+  applyActions([option.action]);
+  const turns = [...state.turns];
+  const last = turns[turns.length - 1];
+  if (last?.role === 'assistant') turns[turns.length - 1] = { ...last, content: `${last.content} [Visitor chose: ${option.label}]` };
+  set({ options: [], turns, reply: null, question: null });
 }
 
 export const SUGGESTIONS = ['Give me a tour of her design-systems work', 'How did she cut support calls?', 'Show me mobile work', 'How do I hire Erin?'];

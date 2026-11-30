@@ -19,6 +19,13 @@ export type CuratorAction =
   | { type: 'open'; project: string; chapter?: ChapterId }
   | { type: 'tour'; title: string; stops: { project: string; chapter?: ChapterId; note?: string }[] };
 
+/** A choice the curator offers; its action runs only when the visitor picks it. */
+export interface CuratorOption {
+  label: string;
+  detail: string;
+  action: CuratorAction;
+}
+
 /** Sections that always stay put: the landing and the contact. */
 export const FIXED_STATIONS = ['entrance', 'contact'];
 

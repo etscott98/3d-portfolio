@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { applyActions, getTour, subscribeTour } from '@/lib/tour';
 import { ask, getCuratorChat, subscribeCuratorChat, SUGGESTIONS } from '@/lib/curatorChat';
+import CuratorOptions from './CuratorOptions';
 
 /**
  * The curator, featured on the landing view: ask a question and it answers
@@ -70,6 +71,7 @@ export default function Curator() {
           <div>
             {chat.question && <p className="text-xs uppercase tracking-[0.18em] text-ivory/40">You asked: {chat.question}</p>}
             <p className="mt-1 font-display text-lg leading-snug text-ivory md:text-xl">{chat.reply}</p>
+            <CuratorOptions options={chat.options} />
           </div>
         ) : (
           <ul className="flex flex-wrap gap-2">

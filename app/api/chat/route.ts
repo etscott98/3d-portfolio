@@ -1,16 +1,16 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { knowledgeBase } from '@/lib/knowledge';
 import { site } from '@/lib/content';
-import { CURATOR_INSTRUCTIONS, CURATOR_TOOLS, offlineCurate, toAction } from '@/lib/curator';
-import type { CuratorAction } from '@/lib/tour';
+import { CURATOR_INSTRUCTIONS, CURATOR_TOOLS, offlineCurate, toOption, type CuratorOption } from '@/lib/curator';
 
 /**
  * The curator. Claude Haiku 5.5 (the cheapest current Claude model) answers
- * from the site's own content and can rearrange the gallery through tools
- * (lib/curator.ts). Tool calls are not run here: they become page actions,
- * returned to the browser with the reply, and applied by lib/tour.ts.
+ * from the site's own content. Rather than moving the visitor, it says what's
+ * relevant and offers choices (the offer_options tool, lib/curator.ts); each
+ * choice carries its page action, applied in the browser only when picked.
+ * One API call per question: the offered choices are the end of the turn.
  *
- * Response: { reply: string, actions: CuratorAction[] }
+ * Response: { reply: string, options: { label, detail, action }[] }
  * Env: ANTHROPIC_API_KEY (without it, a keyword-matching offline demo answers).
  */
 
@@ -53,72 +53,57 @@ function parseMessages(body: unknown): Anthropic.MessageParam[] | null {
 }
 
 const client = new Anthropic();
-const json = (body: { reply: string; actions: CuratorAction[] }, status = 200) =>
+const json = (body: { reply: string; options: CuratorOption[] }, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function POST(req: Request) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  if (!allow(ip)) return json({ reply: 'You have asked a lot of questions. Please try again in a little while.', actions: [] }, 429);
+  if (!allow(ip)) return json({ reply: 'You have asked a lot of questions. Please try again in a little while.', options: [] }, 429);
 
   const messages = parseMessages(await req.json().catch(() => null));
-  if (!messages) return json({ reply: 'Invalid request.', actions: [] }, 400);
+  if (!messages) return json({ reply: 'Invalid request.', options: [] }, 400);
 
   if (!process.env.ANTHROPIC_API_KEY) {
     return json(offlineCurate(messages[messages.length - 1].content as string));
   }
 
-  const actions: CuratorAction[] = [];
-  // Text from each round. After a tool call the curator tends to restate its
-  // first sentence, so only the last round that said anything is shown.
-  const rounds: string[] = [];
+  let reply = '';
+  const options: CuratorOption[] = [];
   try {
-    // A short tool loop: the curator may call one tool, sees "done", then
-    // finishes its sentence. Two rounds at most.
-    for (let round = 0; round < 2; round++) {
-      const response = await client.messages.create({
-        model: MODEL,
-        max_tokens: 600,
-        // Short answers and simple tool choices: skip thinking to keep cost and latency down.
-        thinking: { type: 'disabled' },
-        system: [
-          { type: 'text', text: CURATOR_INSTRUCTIONS },
-          // The knowledge base is identical on every request, so cache it.
-          { type: 'text', text: knowledgeBase, cache_control: { type: 'ephemeral' } },
-        ],
-        tools: CURATOR_TOOLS,
-        messages,
-      });
+    const response = await client.messages.create({
+      model: MODEL,
+      max_tokens: 1200,
+      // Short answers and simple choices: skip thinking to keep cost and latency down.
+      thinking: { type: 'disabled' },
+      system: [
+        { type: 'text', text: CURATOR_INSTRUCTIONS },
+        // The knowledge base is identical on every request, so cache it.
+        { type: 'text', text: knowledgeBase, cache_control: { type: 'ephemeral' } },
+      ],
+      tools: CURATOR_TOOLS,
+      messages,
+    });
 
-      if (response.stop_reason === 'refusal') {
-        return json({ reply: `I can't help with that one. For anything else, email ${site.email}.`, actions: [] });
+    if (response.stop_reason === 'refusal') {
+      return json({ reply: `I can't help with that one. For anything else, email ${site.email}.`, options: [] });
+    }
+    for (const block of response.content) {
+      if (block.type === 'text') reply += block.text;
+      if (block.type === 'tool_use' && block.name === 'offer_options') {
+        const raw = (block.input as { options?: unknown[] }).options ?? [];
+        for (const o of raw.slice(0, 4)) {
+          const option = toOption(o);
+          if (option) options.push(option);
+        }
       }
-      const text = response.content
-        .flatMap((b) => (b.type === 'text' && b.text.trim() ? [b.text.trim()] : []))
-        .join(' ');
-      if (text) rounds.push(text);
-
-      const calls = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
-      if (response.stop_reason !== 'tool_use' || calls.length === 0) break;
-
-      const results: Anthropic.ToolResultBlockParam[] = calls.map((call) => {
-        const action = toAction(call.name, call.input);
-        if (action) actions.push(action);
-        return {
-          type: 'tool_result',
-          tool_use_id: call.id,
-          content: action ? 'Done: the gallery has been updated for the visitor.' : 'That did not match any room.',
-          is_error: !action,
-        };
-      });
-      messages.push({ role: 'assistant', content: response.content }, { role: 'user', content: results });
     }
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) {
-      return json({ reply: 'The curator is busy right now. Please try again in a moment.', actions: [] }, 503);
+      return json({ reply: 'The curator is busy right now. Please try again in a moment.', options: [] }, 503);
     }
     console.error('curator error', err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err);
-    return json({ reply: `Something went wrong. You can reach Erin at ${site.email}.`, actions: [] }, 500);
+    return json({ reply: `Something went wrong. You can reach Erin at ${site.email}.`, options: [] }, 500);
   }
 
-  return json({ reply: rounds[rounds.length - 1] || 'Here you are.', actions });
+  return json({ reply: reply.trim() || (options.length ? 'Here is what I found. Which would you like to see?' : 'Here you are.'), options });
 }

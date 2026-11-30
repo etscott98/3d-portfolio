@@ -105,3 +105,8 @@ html[data-reading] .plaque {
     right: auto;
   }
 }
+
+/* While the curator is answering on the landing view, make room for it. */
+html[data-curator-active] .hero-extra {
+  display: none;
+}

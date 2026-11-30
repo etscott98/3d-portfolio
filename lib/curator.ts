@@ -2,7 +2,8 @@ import 'server-only';
 import type Anthropic from '@anthropic-ai/sdk';
 import { stations } from './gallery';
 import { projectData, projectOrder, workGroups, CHAPTER_IDS, type ChapterId } from './projectData';
-import { FIXED_STATIONS, type CuratorAction } from './tour';
+import { FIXED_STATIONS, type CuratorAction, type CuratorOption } from './tour';
+export type { CuratorOption };
 
 /**
  * What the curator knows about the rooms it can rearrange, and the tools it
@@ -39,15 +40,19 @@ export const ROOM_CATALOG: Record<string, { label: string; keywords: string[] }>
 /** Case studies the curator may open or tour (not placeholders). */
 export const READABLE = projectOrder.filter((id) => !projectData[id].wip);
 
-export const CURATOR_INSTRUCTIONS = `You are the curator of Erin Scott's online portfolio, a walk through a Renaissance sculpture gallery where each room presents part of her work. You guide each visitor to what they want to see.
+export const CURATOR_INSTRUCTIONS = `You are the curator of Erin Scott's online portfolio, a walk through a Renaissance sculpture gallery where each room presents part of her work.
 
-Your tools, from lightest to deepest:
-- go_to: walk the visitor to one room ("how do I contact her", "tell me about Erin").
-- arrange_gallery: show only the relevant rooms, most relevant first, like search results ("show me mobile work", "just side projects").
-- open_case_study: open one case study beside its statue, at the most relevant chapter ("how did she cut support calls?" -> flologic, outcome).
-- start_tour: a guided sequence of 2 to 5 chapters across projects, each with a one-sentence note on why it answers the visitor's question ("show me her design-systems work", "how does she approach research?"). Use it when an answer spans projects.
-- reset_gallery: restore the full walk when they ask for everything or to start over.
-Use at most one tool per reply. For a plain question you can answer without moving anything, just answer. The visitor can always exit a tour or close a case study, so be decisive.
+When a visitor asks about her work, don't move them anywhere yet. First tell them briefly what in the portfolio is relevant (one or two short sentences, under 45 words: the options carry the detail), then call offer_options once with the choices, so they can pick what to see. Nothing happens until they choose.
+
+Each option is one of:
+- open: a case study opened beside its statue at one chapter (set project and chapter).
+- tour: a guided sequence of 2 to 5 chapters across projects, each stop with a one-sentence note (set stops).
+- arrange: the gallery filtered to only some rooms, most relevant first, like search results (set rooms and title).
+- go_to: walk to one room, e.g. contact or about (set room).
+- reset: restore the full gallery.
+Offer 2 to 4 options, most relevant first. When two or more case studies are relevant, end with a tour option that covers them in a sensible order. For a single obvious destination ("how do I contact her"), offer just that one option. For a plain question you can answer without moving anything, just answer and don't call the tool.
+
+Labels are short (2 to 5 words); details are one plain sentence on why it's relevant.
 
 Rooms:
 ${Object.entries(ROOM_CATALOG)
@@ -57,86 +62,77 @@ ${Object.entries(ROOM_CATALOG)
 Case studies and their chapters (use these exact ids):
 ${READABLE.map((id) => `- ${id}: ${projectData[id].chapters.map((c) => `${c.id} (${c.summary})`).join('; ')}`).join('\n')}
 
-Answer from the portfolio content below. Be warm and brief: one or two short sentences, plain text, no markdown. Tour notes are one sentence each. Refer to Erin as "Erin" or "she". If something isn't covered, say so and suggest emailing her. When you use a tool, you may say a brief sentence first. If no tool can express what the visitor asked for, say so instead of guessing. Do not include internal or system XML tags in your response.
+Answer from the portfolio content below. Be warm and brief: plain text, no markdown, no lists in your reply (the options are the list). Refer to Erin as "Erin" or "she". If something isn't covered, say so and suggest emailing her. If no option can express what the visitor asked for, say so instead of guessing. Do not include internal or system XML tags in your response.
 
 Portfolio content follows.`;
 
+const KINDS = ['open', 'tour', 'arrange', 'go_to', 'reset'] as const;
+
+/**
+ * The curator's one tool: a set of choices shown under its reply. Each option
+ * carries the page action it triggers, so choosing one needs no further call.
+ * Not strict: which fields apply depends on the kind, and every option is
+ * validated in toOption() instead.
+ */
 export const CURATOR_TOOLS: Anthropic.Tool[] = [
   {
-    name: 'arrange_gallery',
-    description:
-      "Rearrange the visitor's walk through the gallery to show only the given rooms, in the given order (most relevant first). The landing and contact rooms always stay. Use for any request to see, find or filter work.",
-    strict: true,
+    name: 'offer_options',
+    description: 'Show the visitor 1 to 4 choices of what to see, under your reply. Nothing happens until they pick one.',
     input_schema: {
       type: 'object',
       properties: {
-        rooms: { type: 'array', items: { type: 'string', enum: ROOMS }, description: 'Room ids to show, most relevant first.' },
-        title: { type: 'string', description: 'A short heading for this selection, 2 to 5 words, e.g. "Mobile work".' },
-      },
-      required: ['rooms', 'title'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'go_to',
-    description: 'Walk the visitor straight to one room without changing what is shown.',
-    strict: true,
-    input_schema: {
-      type: 'object',
-      properties: { room: { type: 'string', enum: DESTINATIONS } },
-      required: ['room'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'open_case_study',
-    description: 'Open one case study beside its statue, scrolled to the most relevant chapter.',
-    strict: true,
-    input_schema: {
-      type: 'object',
-      properties: {
-        project: { type: 'string', enum: READABLE },
-        chapter: { type: 'string', enum: CHAPTER_IDS, description: 'The chapter to open at; must exist for that project.' },
-      },
-      required: ['project', 'chapter'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'start_tour',
-    description: 'Start a guided tour: 2 to 5 chapters across case studies, in order, each with a one-sentence note on why it is relevant.',
-    strict: true,
-    input_schema: {
-      type: 'object',
-      properties: {
-        title: { type: 'string', description: 'A short title for the tour, 2 to 5 words, e.g. "Design systems".' },
-        stops: {
+        options: {
           type: 'array',
+          minItems: 1,
+          maxItems: 4,
           items: {
             type: 'object',
             properties: {
-              project: { type: 'string', enum: READABLE },
-              chapter: { type: 'string', enum: CHAPTER_IDS },
-              note: { type: 'string', description: "One sentence: why this stop answers the visitor's question." },
+              label: { type: 'string', description: 'Short choice label, 2 to 5 words.' },
+              detail: { type: 'string', description: 'One plain sentence on why this is relevant.' },
+              kind: { type: 'string', enum: [...KINDS] },
+              project: { type: 'string', enum: READABLE, description: 'For kind "open".' },
+              chapter: { type: 'string', enum: CHAPTER_IDS, description: 'For kind "open": a chapter that project has.' },
+              stops: {
+                type: 'array',
+                description: 'For kind "tour": 2 to 5 stops in order.',
+                items: {
+                  type: 'object',
+                  properties: {
+                    project: { type: 'string', enum: READABLE },
+                    chapter: { type: 'string', enum: CHAPTER_IDS },
+                    note: { type: 'string', description: 'One sentence: why this stop is relevant.' },
+                  },
+                  required: ['project', 'chapter', 'note'],
+                },
+              },
+              rooms: { type: 'array', items: { type: 'string', enum: ROOMS }, description: 'For kind "arrange": rooms to show, most relevant first.' },
+              title: { type: 'string', description: 'For kinds "arrange" and "tour": a 2 to 5 word title.' },
+              room: { type: 'string', enum: DESTINATIONS, description: 'For kind "go_to".' },
             },
-            required: ['project', 'chapter', 'note'],
-            additionalProperties: false,
+            required: ['label', 'detail', 'kind'],
           },
         },
       },
-      required: ['title', 'stops'],
-      additionalProperties: false,
+      required: ['options'],
     },
-  },
-  {
-    name: 'reset_gallery',
-    description: 'Restore the full gallery walk with every room in its original order.',
-    strict: true,
-    input_schema: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
 ];
 
-/** Turns a tool call into a page action, validating it against the room lists. */
+/** Validates one offered option and turns it into a choice with its page action. */
+export function toOption(raw: unknown): CuratorOption | null {
+  const o = (raw ?? {}) as Record<string, unknown>;
+  if (typeof o.label !== 'string' || typeof o.kind !== 'string') return null;
+  const label = o.label.slice(0, 60);
+  const detail = typeof o.detail === 'string' ? o.detail.slice(0, 200) : '';
+  const map: Record<string, string> = { open: 'open_case_study', tour: 'start_tour', arrange: 'arrange_gallery', go_to: 'go_to', reset: 'reset_gallery' };
+  const input =
+    o.kind === 'arrange' ? { rooms: o.rooms, title: o.title ?? label } : o.kind === 'tour' ? { stops: o.stops, title: o.title ?? label } : o;
+  const action = map[o.kind] ? toAction(map[o.kind], input) : null;
+  return action ? { label, detail, action } : null;
+}
+
+/** Turns one kind of action into a page action, validating it against the room and chapter lists. */
 export function toAction(name: string, input: unknown): CuratorAction | null {
   const i = (input ?? {}) as Record<string, unknown>;
   if (name === 'arrange_gallery' && Array.isArray(i.rooms)) {
@@ -171,40 +167,58 @@ function validChapter(project: string, chapter: unknown): ChapterId {
 }
 
 /**
- * Offline stand-in for when no API key is set: matches keywords so the
- * rearranging can be tried locally. Clearly labelled in its reply.
+ * Offline stand-in for when no API key is set: matches keywords and offers the
+ * same kind of choices, so the flow can be tried locally. Labelled as a demo.
  */
-export function offlineCurate(question: string): { reply: string; actions: CuratorAction[] } {
+export function offlineCurate(question: string): { reply: string; options: CuratorOption[] } {
   const q = question.toLowerCase();
   const note = ' (Offline demo: add ANTHROPIC_API_KEY for the real curator.)';
-  if (/\b(everything|all|reset|start over|full)\b/.test(q)) return { reply: 'Here is the whole collection again.' + note, actions: [{ type: 'reset' }] };
-  // "results of the dashboard", "how did FloLogic turn out": open that chapter.
-  const named = READABLE.find((id) => q.includes(id) || q.includes(projectData[id].title.toLowerCase().split(' ')[0]) || (id === 'admintool' && q.includes('support tool')));
-  const wants = (['outcome', 'research', 'process', 'lessons', 'role', 'problem', 'solution'] as const).find((c) =>
-    ({ outcome: /result|outcome|impact|turn out/, research: /research|finding|discover/, process: /process|wireframe|flow/, lessons: /lesson|differently|learn/, role: /role|responsib/, problem: /problem|challenge|why/, solution: /solution|design(ed)?|built/ })[c].test(q),
-  );
-  if (named && wants) {
-    return { reply: `Opening ${projectData[named].title} at that chapter.${note}`, actions: [{ type: 'open', project: named, chapter: validChapter(named, wants) }] };
+  const opt = (label: string, detail: string, action: CuratorAction): CuratorOption => ({ label, detail, action });
+
+  if (/\b(everything|reset|start over)\b/.test(q)) {
+    return { reply: 'I can put the whole collection back.' + note, options: [opt('Show everything', 'Restore the full walk.', { type: 'reset' })] };
   }
   for (const dest of ['contact', 'about'] as const) {
-    if (ROOM_CATALOG[dest].keywords.some((k) => q.includes(k))) return { reply: `Let me take you there.${note}`, actions: [{ type: 'go_to', station: dest }] };
+    if (ROOM_CATALOG[dest].keywords.some((k) => q.includes(k))) {
+      const label = dest === 'contact' ? 'Contact details' : 'About Erin';
+      return { reply: `That's in the ${dest} room.${note}`, options: [opt(label, ROOM_CATALOG[dest].label, { type: 'go_to', station: dest })] };
+    }
   }
-  const STOP = new Set(['show', 'the', 'and', 'any', 'anything', 'with', 'what', 'just', 'only', 'her', 'erin', 'me', 'work', 'some', 'about', 'has', 'have', 'did']);
-  // Crude stemming: "projects" matches "project".
+
+  // Score case studies by keyword overlap with their tags, tools and chapters.
+  const STOP = new Set(['show', 'the', 'and', 'any', 'anything', 'with', 'what', 'just', 'only', 'her', 'erin', 'me', 'work', 'some', 'about', 'has', 'have', 'did', 'how', 'she', 'give', 'tour', 'of']);
   const words = q
     .split(/\W+/)
     .filter((w) => w.length > 1 && !STOP.has(w))
     .map((w) => w.replace(/s$/, ''));
-  const scored = ROOMS.map((id) => {
-    const hay = (ROOM_CATALOG[id].label + ' ' + ROOM_CATALOG[id].keywords.join(' ')).toLowerCase();
-    return { id, score: words.filter((w) => new RegExp(`\\b${w}`).test(hay)).length };
+  const hits = READABLE.map((id) => {
+    const p = projectData[id];
+    let best = { chapter: p.chapters[0].id as ChapterId, score: 0 };
+    for (const c of p.chapters) {
+      const hay = `${p.title} ${p.tags.join(' ')} ${p.tools.join(' ')} ${c.title} ${c.summary}`.toLowerCase();
+      const score = words.filter((w) => new RegExp(`\\b${w}`).test(hay)).length;
+      if (score > best.score) best = { chapter: c.id, score };
+    }
+    return { id, ...best };
   })
-    .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score);
-  if (!scored.length) return { reply: "I couldn't find a room for that." + note, actions: [] };
-  const title = question.replace(/^(show me|find|what|any|anything)\s+/i, '').replace(/[?.!]+$/, '').slice(0, 40);
-  return {
-    reply: `I found ${scored.length} room${scored.length > 1 ? 's' : ''} for that.${note}`,
-    actions: [{ type: 'arrange', stations: scored.map((r) => r.id), title: title.charAt(0).toUpperCase() + title.slice(1) }],
-  };
+    .filter((h) => h.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+
+  if (!hits.length) return { reply: "I couldn't find anything for that in the collection." + note, options: [] };
+  const options = hits.map((h) => {
+    const p = projectData[h.id];
+    const c = p.chapters.find((x) => x.id === h.chapter)!;
+    return opt(p.title, c.summary, { type: 'open', project: h.id, chapter: h.chapter });
+  });
+  if (hits.length > 1) {
+    options.push(
+      opt('Take the tour', `All ${hits.length}, one after another.`, {
+        type: 'tour',
+        title: 'Your selection',
+        stops: hits.map((h) => ({ project: h.id, chapter: h.chapter, note: projectData[h.id].chapters.find((c) => c.id === h.chapter)!.summary })),
+      }),
+    );
+  }
+  return { reply: `I found ${hits.length} relevant ${hits.length === 1 ? 'piece' : 'pieces'} of work. Which would you like to see?${note}`, options };
 }

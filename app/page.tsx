@@ -27,11 +27,11 @@ export default function Home() {
         <Station id="entrance" height="h-[240vh]" width="xl">
           <h1 className="font-display text-5xl leading-[0.95] text-ivory md:text-6xl">{site.name}</h1>
           <p className="mt-3 text-sm uppercase tracking-[0.3em] text-gilt-300">{site.role}</p>
-          <p className="mt-4 hidden font-display text-lg italic leading-snug text-ivory/75 md:block">
+          <p className="hero-extra mt-4 hidden font-display text-lg italic leading-snug text-ivory/75 md:block">
             {site.tagline.join(' ')}
           </p>
           <Curator />
-          <p className="roman mt-4 animate-pulse text-xs text-ivory/40">Or scroll to walk the gallery</p>
+          <p className="hero-extra roman mt-4 animate-pulse text-xs text-ivory/40">Or scroll to walk the gallery</p>
         </Station>
 
         {workGroups.map((group) => (
