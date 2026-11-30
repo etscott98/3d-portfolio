@@ -12,6 +12,7 @@ import { stations } from './gallery';
 import { projectData, stationForProject, type ChapterId } from './projectData';
 import { emitScroll, getLenis, scrollState } from './scroll';
 import { applyActions } from './tour';
+import { invite, markSeen } from './curatorChat';
 
 export interface TourStop {
   project: string;
@@ -57,6 +58,7 @@ export function openCase(stop: TourStop) {
   // Reading drives the camera; the page itself holds still under the panel.
   scrollState.reading = station >= 0 ? { station, q: 0.15 } : null;
   getLenis()?.stop();
+  markSeen(stop.project);
   set({ ...state, open: stop });
 }
 
@@ -82,8 +84,16 @@ export function tourStep(delta: number) {
   openCase(tour.stops[index]);
 }
 
-/** The clear opt-out: end the tour and close the reader. */
-export function exitTour() {
+/**
+ * The visitor is done reading (Close, Exit tour, End tour, Escape). Close the
+ * reader and have the curator offer what's next, right where they stand.
+ */
+export function finishReading() {
+  const { tour, open } = state;
   state = { ...state, tour: null };
   closeReader();
+  invite(tour ? `That was the ${tour.title} tour.` : open ? `That was ${projectData[open.project].title}.` : '');
 }
+
+/** The clear opt-out: end the tour and close the reader. */
+export const exitTour = finishReading;

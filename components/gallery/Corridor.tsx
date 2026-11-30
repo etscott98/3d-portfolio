@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useTexture, Sparkles, MeshReflectorMaterial } from '@react-three/drei';
 import { hall } from '@/lib/gallery';
@@ -19,6 +20,17 @@ const W = hall.halfWidth;
 const H = hall.wallHeight;
 /** Emissive colours above 1.0 feed the bloom pass. */
 const WINDOW_GLOW = new THREE.Color('#e0a468').multiplyScalar(2.2);
+const windowMaterial = new THREE.MeshBasicMaterial({ color: WINDOW_GLOW.clone(), toneMapped: false, fog: false });
+
+/**
+ * Clouds passing the sun: a slow, smooth brightness signal (about 0.55 to 1)
+ * shared by the window glow, the light shafts and the sunlight, so they all
+ * breathe together. Several out-of-step waves, so it never looks periodic.
+ */
+export function sunlight(t: number) {
+  const c = Math.sin(t * 0.11) * 0.5 + Math.sin(t * 0.047 + 1.7) * 0.35 + Math.sin(t * 0.23 + 0.4) * 0.15;
+  return 0.78 + 0.22 * c;
+}
 const ARCH_GLOW = new THREE.Color('#f0c58c').multiplyScalar(2.6);
 /** Where the windows are: high on the right wall, centred in each bay. */
 const WINDOW_Y = 2.75;
@@ -130,14 +142,26 @@ export default function Corridor() {
 
       {/* Dust in the window light: one draw call for the whole hall. */}
       <Sparkles
-        count={320}
-        scale={[W * 2, 4, LENGTH]}
-        position={[0, 2.4, MID_Z]}
-        size={1.5}
-        speed={0.15}
-        opacity={0.32}
+        count={900}
+        // Kept below the vault: dust against the dark ceiling reads as stars.
+        scale={[W * 2, 3.8, LENGTH]}
+        position={[0, 2.1, MID_Z]}
+        size={1.4}
+        speed={0.12}
+        opacity={0.3}
         color="#f5dfb8"
-        noise={0.6}
+        noise={0.8}
+      />
+      {/* Brighter motes where the beams cross the hall, catching the light. */}
+      <Sparkles
+        count={700}
+        scale={[W * 1.1, 3.6, LENGTH]}
+        position={[W * 0.35, 2.4, MID_Z]}
+        size={2.2}
+        speed={0.18}
+        opacity={0.55}
+        color="#ffe2b0"
+        noise={1}
       />
     </group>
   );
@@ -211,10 +235,8 @@ function Bays({ stone }: { stone: THREE.Material }) {
       <instancedMesh ref={pilasters} args={[geo.pilaster, stone, zs.length * 2]} />
       <instancedMesh ref={capitals} args={[geo.capital, stone, zs.length * 4]} />
       <instancedMesh ref={ribs} args={[geo.rib, stone, zs.length]} />
-      <instancedMesh ref={windows} args={[geo.window, undefined, zs.length]}>
-        {/* Dusk sky beyond the glass, brighter than white so it blooms. */}
-        <meshBasicMaterial color={WINDOW_GLOW} toneMapped={false} fog={false} />
-      </instancedMesh>
+      {/* Dusk sky beyond the glass, brighter than white so it blooms; dims as clouds pass. */}
+      <instancedMesh ref={windows} args={[geo.window, windowMaterial, zs.length]} />
     </>
   );
 }
@@ -243,31 +265,51 @@ function LightShafts() {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
-      uniforms: { uColor: { value: new THREE.Color('#ffc98a') }, uStrength: { value: 0.11 } },
-      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+      uniforms: { uColor: { value: new THREE.Color('#ffc98a') }, uStrength: { value: 0.11 }, uTime: { value: 0 } },
+      vertexShader: `
+        varying vec2 vUv; varying float vZ;
+        void main() {
+          vUv = uv;
+          vec4 world = instanceMatrix * vec4(position, 1.0);
+          vZ = world.z;
+          gl_Position = projectionMatrix * modelViewMatrix * world;
+        }`,
       fragmentShader: `
-        uniform vec3 uColor; uniform float uStrength; varying vec2 vUv;
+        uniform vec3 uColor; uniform float uStrength; uniform float uTime; varying vec2 vUv; varying float vZ;
         void main() {
           float edge = smoothstep(0.0, 0.35, vUv.x) * smoothstep(1.0, 0.65, vUv.x);
           float along = pow(vUv.y, 1.6) * smoothstep(0.0, 0.08, 1.0 - vUv.y);
-          gl_FragColor = vec4(uColor * edge * along * uStrength, 1.0);
+          // Cloud shadows sweep down the hall, so neighbouring windows differ.
+          float cloud = 0.7 + 0.3 * sin(vZ * 0.21 + uTime * 0.09) * sin(vZ * 0.07 - uTime * 0.05 + 1.3);
+          // Faint moving streaks inside the beam, like light through drifting dust.
+          float streaks = 0.88 + 0.12 * sin(vUv.x * 22.0 + vUv.y * 3.0 + uTime * 0.35);
+          gl_FragColor = vec4(uColor * edge * along * uStrength * cloud * streaks, 1.0);
         }`,
     });
     return { geometry: merged, material: mat };
   }, []);
 
-  useLayoutEffect(() => {
-    const o = new THREE.Object3D();
+  const o = useMemo(() => new THREE.Object3D(), []);
+  const place = (angle: number) => {
     zs.forEach((z, i) => {
       // From the middle of the window, slanting down and across the hall.
       o.position.set(W - 0.1, WINDOW_Y + 0.9, z);
-      o.rotation.set(0, 0, -0.85);
+      o.rotation.set(0, 0, angle);
       o.updateMatrix();
       ref.current!.setMatrixAt(i, o.matrix);
     });
     ref.current!.instanceMatrix.needsUpdate = true;
-    ref.current!.computeBoundingSphere();
-  }, [zs]);
+  };
+  useLayoutEffect(() => place(-0.85));
+
+  // The sun moves: the beams swing slowly and breathe with passing clouds.
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    material.uniforms.uTime.value = t;
+    material.uniforms.uStrength.value = 0.11 * sunlight(t);
+    windowMaterial.color.copy(WINDOW_GLOW).multiplyScalar(0.75 + 0.25 * sunlight(t));
+    place(-0.85 + Math.sin(t * 0.02) * 0.05);
+  });
 
   return <instancedMesh ref={ref} args={[geometry, material, zs.length]} frustumCulled={false} />;
 }

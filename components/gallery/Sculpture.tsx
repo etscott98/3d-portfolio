@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useGLTF } from '@react-three/drei';
 import type { Piece, PlaceholderKind } from '@/lib/gallery';
 import { scrollState, subscribeScroll } from '@/lib/scroll';
 import { marbles, statueMarble } from './marble';
@@ -33,14 +33,12 @@ function useApproached(station: number) {
   return near;
 }
 
-/** One piece: a scanned sculpture on a plinth, a painting on an easel, or a placeholder. */
+/** One piece: a scanned sculpture on a plinth, or a placeholder form. */
 export default function Sculpture({ piece, station = -1 }: { piece: Piece; station?: number }) {
   const { position, rotationY = 0, plinth = 0 } = piece;
   return (
     <group position={position} rotation-y={rotationY}>
-      {piece.painting ? (
-        <EaselPainting src={piece.painting.src} aspect={piece.painting.aspect} height={piece.height} ledge={plinth} />
-      ) : piece.model ? (
+      {piece.model ? (
         <ScannedModel url={piece.model} height={piece.height} plinth={plinth} station={station} />
       ) : piece.placeholder ? (
         <Placeholder kind={piece.placeholder} height={piece.height} plinth={plinth} />
@@ -111,59 +109,6 @@ function useStatue(url: string) {
   }, [gltf, url]);
 }
 
-const wood = new THREE.MeshStandardMaterial({ color: '#4a3424', roughness: 0.8 });
-const gilt = new THREE.MeshStandardMaterial({ color: '#a8894f', metalness: 0.6, roughness: 0.4 });
-
-/** A picture in a gilt frame, resting on a painter's easel with its ledge at `ledge`. */
-function EaselPainting({ src, aspect, height, ledge }: { src: string; aspect: number; height: number; ledge: number }) {
-  const texture = useTexture(src);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  const width = height * aspect;
-  const border = 0.09;
-  const lean = 0.12;
-  const legLength = ledge + height + 0.45;
-
-  return (
-    <group>
-      {/* Easel: two front legs and a back leg, leaning together. */}
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          material={wood}
-          castShadow
-          position={[side * (width / 2 - 0.08), legLength / 2, 0.02]}
-          rotation={[-lean, 0, side * 0.04]}
-        >
-          <boxGeometry args={[0.05, legLength, 0.05]} />
-        </mesh>
-      ))}
-      <mesh material={wood} position={[0, legLength / 2 - 0.05, -0.32]} rotation-x={0.32}>
-        <boxGeometry args={[0.05, legLength, 0.05]} />
-      </mesh>
-      {/* Ledge the painting rests on. */}
-      <mesh material={wood} position={[0, ledge, 0.08]}>
-        <boxGeometry args={[width + 0.25, 0.05, 0.12]} />
-      </mesh>
-
-      {/* The painting, leaning back with the easel. */}
-      <group position={[0, ledge + 0.03 + height / 2 + border, 0.08 - Math.sin(lean) * (height / 2)]} rotation-x={-lean}>
-        <mesh material={gilt} position-z={-0.03} castShadow>
-          <boxGeometry args={[width + border * 2, height + border * 2, 0.06]} />
-        </mesh>
-        <mesh material={gilt} position-z={0.005}>
-          <boxGeometry args={[width + 0.03, height + 0.03, 0.02]} />
-        </mesh>
-        <mesh position-z={0.017}>
-          <planeGeometry args={[width, height]} />
-          {/* A touch of emissive keeps the portrait legible at dusk. */}
-          <meshStandardMaterial map={texture} emissiveMap={texture} emissive="#ffffff" emissiveIntensity={0.18} roughness={0.85} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
 function Placeholder({ kind, height, plinth }: { kind: PlaceholderKind; height: number; plinth: number }) {
   const geometry = useMemo(() => placeholderGeometry(kind), [kind]);
   return (
@@ -216,6 +161,3 @@ export function preloadSculptures(urls: string[]) {
   for (const u of urls) useGLTF.preload(u, false, true);
 }
 
-export function preloadPaintings(urls: string[]) {
-  for (const u of urls) useTexture.preload(u);
-}

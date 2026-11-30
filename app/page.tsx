@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import GalleryBackdrop from '@/components/gallery/GalleryBackdrop';
 import StationTracker from '@/components/gallery/StationTracker';
@@ -87,7 +88,13 @@ export default function Home() {
         </Station>
 
         <Station id="about" anchor="about">
-          <h2 className="font-display text-4xl text-ivory md:text-5xl">{about.heading}</h2>
+          <div className="flex items-center gap-5">
+            {/* A cameo, like a portrait miniature: oval, with a fine gilt rim. */}
+            <div className="relative h-24 w-[4.75rem] shrink-0 overflow-hidden rounded-[50%] ring-1 ring-gilt-400/60 ring-offset-4 ring-offset-ink md:h-28 md:w-[5.5rem]">
+              <Image src="/assets/images/profile/portrait.jpg" alt="Erin Scott" fill sizes="96px" className="object-cover object-[60%_35%]" />
+            </div>
+            <h2 className="font-display text-4xl leading-tight text-ivory md:text-5xl">{about.heading}</h2>
+          </div>
           <p className="mt-4 text-sm leading-relaxed text-ivory/75 md:text-base">{about.body}</p>
           <dl className="mt-5 space-y-3 border-t border-ivory/10 pt-5 md:mt-6 md:pt-6">
             {about.timeline.map((t, i) => (

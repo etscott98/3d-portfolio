@@ -41,6 +41,7 @@ const CONFIG = {
   laocoon: { normalMap: true, hd: 400_000 }, // Bonn Center for Digital Humanities, 400K + 8K normal map
   terpsichore: { normalMap: true },
   daphne: { hd: 1_000_000 }, // Bernini, 1.38M source
+  venusmilo: {}, // SMK, 274K source
 };
 
 const only = process.argv.slice(2);

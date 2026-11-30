@@ -3,7 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { projectData } from '@/lib/projectData';
-import { closeReader, exitTour, getReader, setReadingProgress, subscribeReader, tourStep } from '@/lib/reader';
+import { finishReading, getReader, setReadingProgress, subscribeReader, tourStep } from '@/lib/reader';
 import { ChapterView, Stats, numeral } from '@/components/case-study/Blocks';
 
 /**
@@ -29,7 +29,7 @@ export default function CaseStudyReader() {
   // Escape closes (and ends a tour: the opt-out is always one key away).
   useEffect(() => {
     if (!stop) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (reader.tour ? exitTour() : closeReader());
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && finishReading();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [stop, reader.tour]);
@@ -69,7 +69,7 @@ export default function CaseStudyReader() {
               </div>
               <button
                 type="button"
-                onClick={() => (tour ? exitTour() : closeReader())}
+                onClick={finishReading}
                 className="shrink-0 border border-ivory/15 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-ivory/70 hover:border-ivory/40 hover:text-ivory"
               >
                 {tour ? 'Exit tour' : 'Close'} ✕
@@ -135,7 +135,7 @@ export default function CaseStudyReader() {
                     Next →
                   </button>
                 ) : (
-                  <button type="button" onClick={exitTour} className="text-gilt-300 hover:text-gilt-200">
+                  <button type="button" onClick={finishReading} className="text-gilt-300 hover:text-gilt-200">
                     End tour
                   </button>
                 )}
@@ -145,7 +145,7 @@ export default function CaseStudyReader() {
                 <Link href={`/case-study/${stop.project}`} className="text-gilt-300 hover:text-gilt-200">
                   Full page ↗
                 </Link>
-                <button type="button" onClick={closeReader} className="text-ivory/60 hover:text-ivory">
+                <button type="button" onClick={finishReading} className="text-ivory/60 hover:text-ivory">
                   Back to the gallery
                 </button>
               </>

@@ -23,8 +23,6 @@ export type PlaceholderKind = 'column' | 'sphere' | 'icosahedron' | 'torus' | 'c
 export interface Piece {
   /** GLB path under /public. A `-hd` sibling is loaded as you approach. */
   model?: string;
-  /** A framed picture on an easel instead of a sculpture. `height` is the picture's height. */
-  painting?: { src: string; aspect: number };
   placeholder?: PlaceholderKind;
   /** Floor position of the plinth's centre. */
   position: Vec3;
@@ -171,18 +169,16 @@ export const stations: Station[] = [
     }),
   },
   {
-    // After the works, the artist: a portrait on an easel.
+    // After the works, the artist.
     id: 'about',
     room: { numeral: 'VI', name: 'The Artist' },
     side: 'left',
-    distance: 4.0,
-    orbit: 36,
-    piece: onWall(
-      -1,
-      -104,
-      { painting: { src: '/assets/images/profile/portrait.jpg', aspect: 1 }, height: 1.15, plinth: 0.8 },
-      0.12,
-    ),
+    piece: inHall(-104, {
+      model: '/models/sculptures/venusmilo.glb',
+      height: 2.05,
+      plinth: 0.6,
+      credit: SF('Venus de Milo', 'SMK – National Gallery of Denmark', 'CC0'),
+    }),
   },
   {
     // The end of the hall: light through the far arch.
