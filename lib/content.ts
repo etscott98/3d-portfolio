@@ -17,7 +17,7 @@ export const site = {
 
 export const about = {
   // Erin's words, loosely: the work up top, the person below. Adjust freely.
-  body: 'I’m a big believer in keeping design in the loop on product direction, and in knowing something inside and out before deciding what to build. There’s always more to learn. In the age of AI, the lines between specialties are dissolving, and I’d rather understand the whole thing than one corner of it.',
+  body: 'I think design should be in the room when a product’s direction gets decided, not just handed the plan afterwards. I like getting to know a problem really well first: the people, the weird edge cases, the why behind it all. There’s always more to learn, which is honestly the fun part. And with AI blurring every job title, I’d rather understand the whole picture than guard my little corner of it.',
   personal: 'Off the clock I’m into systems for learning, basically anything that helps an idea actually stick. I also have a cat who comes outside on adventures with me. He’s mostly on board.',
   pillars: [
     { title: 'Design', text: 'User-centered work backed by research, data, and measurable outcomes.' },
