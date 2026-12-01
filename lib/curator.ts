@@ -44,9 +44,9 @@ export const CURATOR_INSTRUCTIONS = `You are the curator of Erin Scott's online 
 
 When a visitor asks about her work, don't move them anywhere yet. First tell them briefly what in the portfolio is relevant (one or two short sentences, under 45 words: the options carry the detail), then call offer_options once with the choices, so they can pick what to see. Nothing happens until they choose.
 
-Keep the choices simple: the pieces, then a way to see them all.
+Keep the choices simple: a guided tour of everything relevant first, then the pieces one by one.
 - open: one option per relevant case study, opened at the chapter that best answers the question (set project and chapter). Label it with the project's name; the detail says what that piece shows about the question. One option per project, at most 4, most relevant first.
-- tour: when two or more pieces are relevant, end with exactly one tour that covers the same pieces in a sensible order, each stop with a one-sentence note (set stops). Its label is "See all of them".
+- tour: when two or more pieces are relevant, start with exactly one tour that covers the same pieces in a sensible order, each stop with a one-sentence note (set stops). Its label is "Walk me through all of them".
 - go_to: only when the question is about a place rather than her work ("how do I contact her", "who is she"): offer that one room alone (set room).
 - reset: only when asked to show everything again, alone.
 Don't offer arrange. For a plain question you can answer without moving anything, just answer and don't call the tool.
@@ -211,8 +211,8 @@ export function offlineCurate(question: string): { reply: string; options: Curat
     return opt(p.title, c.summary, { type: 'open', project: h.id, chapter: h.chapter });
   });
   if (hits.length > 1) {
-    options.push(
-      opt(SEE_ALL, `All ${hits.length}, one after another, as a guided tour.`, {
+    options.unshift(
+      opt(SEE_ALL, `All ${hits.length}, a guided tour, one after another.`, {
         type: 'tour',
         title: 'Your selection',
         stops: hits.map((h) => ({ project: h.id, chapter: h.chapter, note: projectData[h.id].chapters.find((c) => c.id === h.chapter)!.summary })),
@@ -222,12 +222,12 @@ export function offlineCurate(question: string): { reply: string; options: Curat
   return { reply: `I found ${hits.length} relevant ${hits.length === 1 ? 'piece' : 'pieces'} of work. Which would you like to see?${note}`, options };
 }
 
-const SEE_ALL = 'See all of them';
+const SEE_ALL = 'Walk me through all of them';
 
 /**
  * Hold the offer to its simple shape whatever the model sent: the relevant
- * pieces (one per project), then one "See all of them" tour when there are
- * two or more. With no pieces, a single navigation choice.
+ * guided tour of them all first when there are two or more, then the pieces
+ * (one per project). With no pieces, a single navigation choice.
  */
 export function shapeOptions(options: CuratorOption[]): CuratorOption[] {
   const pieces: CuratorOption[] = [];
@@ -245,5 +245,5 @@ export function shapeOptions(options: CuratorOption[]): CuratorOption[] {
       ? offered.action.stops
       : kept.map((o) => (o.action.type === 'open' ? { project: o.action.project, chapter: o.action.chapter, note: o.detail } : null)).filter((x) => x !== null);
   const title = offered?.action.type === 'tour' ? offered.action.title : 'Your selection';
-  return [...kept, { label: SEE_ALL, detail: offered?.detail || `All ${stops.length}, one after another, as a guided tour.`, action: { type: 'tour', title, stops } }];
+  return [{ label: SEE_ALL, detail: offered?.detail || `All ${stops.length}, a guided tour, one after another.`, action: { type: 'tour', title, stops } }, ...kept];
 }
