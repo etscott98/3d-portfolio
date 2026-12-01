@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { projectData } from '@/lib/projectData';
 import { finishReading, getReader, setReadingProgress, subscribeReader, tourGo, tourStep, type TourStop } from '@/lib/reader';
@@ -60,11 +60,25 @@ export default function CaseStudyReader() {
     return () => window.removeEventListener('keydown', onKey);
   }, [stop, reader.tour]);
 
+  // The chapter being read, for the index: the last one whose heading has scrolled into the top of the panel.
+  const [current, setCurrent] = useState<string | null>(null);
+  const spy = () => {
+    const el = scroller.current;
+    if (!el) return;
+    let at: string | null = null;
+    for (const sec of el.querySelectorAll<HTMLElement>('[data-chapter]')) if (sec.offsetTop - el.scrollTop <= 80) at = sec.dataset.chapter!;
+    setCurrent(at);
+  };
+  useEffect(() => {
+    requestAnimationFrame(spy);
+  }, [stop]);
+
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
     // Reading progress turns the statue through most of its orbit.
     setReadingProgress(0.15 + 0.7 * (el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)));
+    spy();
   };
 
   const jump = (chapter: string) => {
@@ -147,20 +161,26 @@ export default function CaseStudyReader() {
               </p>
             )}
 
-            {/* Chapter index */}
-            <nav aria-label="Chapters" className="-mx-1 mt-4 flex gap-1 overflow-x-auto pb-1">
-              {project.chapters.map((c, i) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => jump(c.id)}
-                  className={`shrink-0 border px-2.5 py-1 text-xs transition-colors ${
-                    stop.chapter === c.id ? 'border-gilt-400/60 text-gilt-200' : 'border-ivory/10 text-ivory/60 hover:border-ivory/30 hover:text-ivory'
-                  }`}
-                >
-                  <span className="font-display italic text-gilt-300/80">{numeral(i)}</span> {c.title}
-                </button>
-              ))}
+            {/* Chapter index: wraps rather than scrolls, so every chapter stays in view; the one being read is gilt. */}
+            <nav aria-label="Chapters" className="mt-4">
+              <ol className="flex flex-wrap gap-x-5 gap-y-2">
+                {project.chapters.map((c, i) => {
+                  const active = (current ?? stop.chapter) === c.id;
+                  return (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => jump(c.id)}
+                        aria-current={active ? 'true' : undefined}
+                        className={`group flex items-baseline gap-1.5 text-xs transition-colors ${active ? 'text-gilt-100' : 'text-ivory/55 hover:text-ivory'}`}
+                      >
+                        <span className={`font-display text-sm italic ${active ? 'text-gilt-300' : 'text-gilt-300/60'}`}>{numeral(i)}</span>
+                        <span className={`border-b pb-0.5 transition-colors ${active ? 'border-gilt-400/80' : 'border-transparent group-hover:border-ivory/30'}`}>{c.title}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
             </nav>
           </div>
 

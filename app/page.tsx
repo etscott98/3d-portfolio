@@ -204,7 +204,7 @@ function GroupPlaque({ title, blurb, ids }: { title: string; blurb?: string; ids
           return (
             <li key={id} className="relative">
               {/* A node on the rail for each study. */}
-              <span aria-hidden className="absolute -left-[1.45rem] top-7 h-2 w-2 rotate-45 border border-gilt-400/70 bg-ink" />
+              <span aria-hidden className="absolute left-[calc(-1.25rem_-_0.5px)] top-7 h-2 w-2 -translate-x-1/2 rotate-45 border border-gilt-400/70 bg-ink" />
               <div className="border border-ivory/10 bg-black/30 p-3 transition-colors hover:border-gilt-400/40">
                 <div className="flex items-start gap-4">
                   <ExploreButton project={id} className="group shrink-0" aria-label={`Explore ${p.title}`}>

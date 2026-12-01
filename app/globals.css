@@ -121,3 +121,9 @@ html[data-curator-active] .hero-extra {
 .cs-fig-label::before {
   content: 'Fig. ' counter(cs-fig, upper-roman);
 }
+
+/* Focused by script (e.g. the reader body, so keys scroll it), not by the visitor: no ring. */
+[tabindex='-1']:focus,
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
