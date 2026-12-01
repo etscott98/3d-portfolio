@@ -7,6 +7,8 @@ import Curator from '@/components/home/Curator';
 import AskCuratorButton from '@/components/home/AskCuratorButton';
 import CuratorDock from '@/components/home/CuratorDock';
 import ExploreButton from '@/components/home/ExploreButton';
+import CuratorThumb from '@/components/home/CuratorThumb';
+import { visualFor } from '@/lib/curatorVisual';
 import AskAboutButton from '@/components/home/AskAboutButton';
 import CaseStudyReader from '@/components/gallery/CaseStudyReader';
 import { projectData, workGroups } from '@/lib/projectData';
@@ -172,42 +174,73 @@ function ProjectPlaque({ id, kind }: { id: string; kind: 'client' | 'side' }) {
   );
 }
 
-/** Several case studies from one client, as a short index. */
+/**
+ * Several case studies from one client. Each is its own card (picture,
+ * numeral, headline number, ways in), hung from a gilt rail that runs down
+ * from the company's name, so they read as separate pieces of one tenure.
+ */
 function GroupPlaque({ title, blurb, ids }: { title: string; blurb?: string; ids: string[] }) {
+  const years = ids.map((id) => projectData[id].year).sort();
+  const span = years[0] === years[years.length - 1] ? years[0] : `${years[0]}–${years[years.length - 1]}`;
+  // "FloLogic Dashboard MVP" under FloLogic reads as "Dashboard MVP".
+  const short = (t: string) => (t.startsWith(`${title} `) ? t.slice(title.length + 1) : t);
   return (
     <>
-      <p className="font-display text-sm italic text-ivory/50">Client work · {ids.length} case studies</p>
+      <p className="font-display text-sm italic text-ivory/50">Client work · {span}</p>
       <h2 className="mt-1 font-display text-3xl leading-tight text-ivory md:text-4xl">{title}</h2>
-      {blurb && <p className="mt-3 text-sm text-ivory/70 md:text-base">{blurb}</p>}
-      <ul className="mt-5 divide-y divide-ivory/10 border-y border-ivory/10">
-        {ids.map((id) => {
+      {blurb && <p className="mt-3 hidden text-sm text-ivory/70 md:block md:text-base">{blurb}</p>}
+
+      <p className="roman mt-4 md:mt-6 text-xs text-gilt-300/80">
+        {ids.length} case studies from my time at {title}
+      </p>
+      <ol className="relative mt-3 space-y-2.5 border-l border-gilt-400/35 pl-5">
+        {ids.map((id, i) => {
           const p = projectData[id];
           const lead = p.impacts[0];
           return (
-            <li key={id} className="flex items-center justify-between gap-4 py-3">
-              <ExploreButton project={id} className="group flex-1 text-left">
-                <span className="block text-ivory transition-colors group-hover:text-gilt-200">{p.title}</span>
-                {lead && (
-                  <span className="text-xs text-ivory/55">
-                    {lead.value} {lead.label}
-                  </span>
-                )}
-              </ExploreButton>
-              <Link
-                href={`/case-study/${id}`}
-                aria-label={`${p.title}: full case study`}
-                className="shrink-0 text-xs uppercase tracking-[0.18em] text-ivory/45 hover:text-gilt-200"
-              >
-                Page ↗
-              </Link>
+            <li key={id} className="relative">
+              {/* A node on the rail for each study. */}
+              <span aria-hidden className="absolute -left-[1.45rem] top-7 h-2 w-2 rotate-45 border border-gilt-400/70 bg-ink" />
+              <div className="border border-ivory/10 bg-black/30 p-3 transition-colors hover:border-gilt-400/40">
+                <div className="flex items-start gap-4">
+                  <ExploreButton project={id} className="group shrink-0" aria-label={`Explore ${p.title}`}>
+                    <CuratorThumb visual={visualFor({ type: 'open', project: id }, p.title)} compact />
+                  </ExploreButton>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-gilt-300/80">
+                      Case study {ROMAN[i]} · {p.year}
+                    </p>
+                    <ExploreButton project={id} className="mt-0.5 block text-left font-display text-lg leading-tight text-ivory transition-colors hover:text-gilt-100 md:text-xl">
+                      {short(p.title)}
+                    </ExploreButton>
+                    <p className="mt-0.5 hidden text-xs leading-snug text-ivory/55 md:line-clamp-1">{p.subtitle}</p>
+                    <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      {lead && (
+                        <p className="min-w-0 truncate text-xs text-ivory/55">
+                          <span className="font-display text-base text-gilt-300">{lead.value}</span> {lead.label}
+                        </p>
+                      )}
+                      <span className="flex shrink-0 items-center gap-4 text-[11px] uppercase tracking-[0.18em]">
+                        <ExploreButton project={id} className="uppercase text-gilt-200 hover:text-gilt-100">
+                          Explore →
+                        </ExploreButton>
+                        <Link href={`/case-study/${id}`} aria-label={`${p.title}: full case study`} className="text-ivory/45 hover:text-ivory">
+                          Page ↗
+                        </Link>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </li>
           );
         })}
-      </ul>
-      <p className="mt-3 text-xs text-ivory/45">Choose a study to read it here, beside the statue.</p>
+      </ol>
     </>
   );
 }
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
 /** Read the case study here in the gallery, or open the full page. */
 function WaysIn({ id }: { id: string }) {
