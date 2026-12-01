@@ -18,7 +18,7 @@ export const site = {
 export const about = {
   // Erin's words, loosely: the work up top, the person below. Adjust freely.
   body: 'I’m a big believer in product direction, and in knowing something inside and out before deciding what to build. There’s always more to learn. In the age of AI, the lines between specialties are dissolving, and I’d rather understand the whole thing than one corner of it.',
-  personal: 'Off the clock I’m into systems for learning, basically anything that helps an idea actually stick. I also have a cat who comes outside on adventures with me. She’s mostly on board.',
+  personal: 'Off the clock I’m into systems for learning, basically anything that helps an idea actually stick. I also have a cat who comes outside on adventures with me. He’s mostly on board.',
   pillars: [
     { title: 'Design', text: 'User-centered work backed by research, data, and measurable outcomes.' },
     { title: 'Build', text: 'Technical execution with modern frameworks, performance, and scale in mind.' },
