@@ -4,7 +4,6 @@
  * read it with useSyncExternalStore and call ask().
  */
 import { applyActions, type CuratorOption } from './tour';
-import { projectData, projectOrder } from './projectData';
 
 export type Turn = { role: 'user' | 'assistant'; content: string };
 
@@ -64,31 +63,6 @@ export async function ask(text: string) {
   } finally {
     set({ busy: false });
   }
-}
-
-/** Case studies already opened this visit, so invitations suggest something new. */
-const seen = new Set<string>();
-export const markSeen = (project: string) => seen.add(project);
-
-/**
- * The curator meets the visitor where they are: after a tour ends or a case
- * study closes, it offers what to see next without moving them anywhere.
- * Built from the site's own data, so it needs no API call.
- */
-export function invite(message: string) {
-  const fresh = projectOrder.filter((id) => !projectData[id].wip && !seen.has(id));
-  const options: CuratorOption[] = fresh.slice(0, 3).map((id) => ({
-    label: projectData[id].title,
-    detail: projectData[id].subtitle,
-    action: { type: 'open', project: id },
-  }));
-  options.push({ label: 'Get in touch', detail: 'Email, LinkedIn and GitHub.', action: { type: 'go_to', station: 'contact' } });
-  set({
-    question: null,
-    reply: `${message} Where to next? Pick one, ask me anything, or keep walking.`,
-    options,
-    version: state.version + 1,
-  });
 }
 
 /** The visitor picks an offered option: run its action, and remember the choice. */

@@ -27,7 +27,13 @@ const MODELS = {
   urn: '/models/plants/potted_plant_01.glb',
   leafy: '/models/plants/potted_plant_02.glb',
   fern: '/models/plants/fern_02.glb',
+  periwinkle: '/models/plants/periwinkle_plant.glb',
+  gazania: '/models/plants/flower_gazania.glb',
+  sorrel: '/models/plants/shrub_sorrel_01.glb',
 } as const;
+
+/** Files holding several separate plants: each becomes its own variant, centred on its root. */
+const SPLIT: Partial<Record<Kind, number>> = { fern: 0.03, periwinkle: 0.025, gazania: 0.03 };
 type Kind = keyof typeof MODELS;
 
 
@@ -104,15 +110,25 @@ function useParts(kind: Kind): Part[][] {
     scene.traverse((o) => (o as THREE.Mesh).isMesh && meshes.push(o as THREE.Mesh));
     const box = new THREE.Box3();
 
-    if (kind === 'fern') {
-      // Four ferns in one file: each becomes its own variant, centred on its root.
+    const split = SPLIT[kind];
+    if (split !== undefined) {
       return meshes.map((mesh) => {
         const g = bake(mesh);
         box.setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute);
         const c = box.getCenter(new THREE.Vector3());
         g.translate(-c.x, -box.min.y, -c.z);
-        return [{ geometry: g, material: windMaterial(mesh.material as THREE.Material, 0.4, 0.55, 0.03) }];
+        const size = box.getSize(new THREE.Vector3());
+        return [{ geometry: g, material: windMaterial(mesh.material as THREE.Material, size.y, Math.max(size.x, size.z) / 2, split * size.y * 2.5) }];
       });
+    }
+    if (kind === 'sorrel') {
+      // A whole patch of sorrel and its flowers, kept together.
+      const parts = meshes.map((mesh) => bake(mesh));
+      const all = new THREE.Box3();
+      for (const g of parts) all.union(new THREE.Box3().setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute));
+      const c = all.getCenter(new THREE.Vector3());
+      const mat = windMaterial(meshes[0].material as THREE.Material, 0.06, 0.15, 0.006);
+      return [parts.map((g) => ({ geometry: g.translate(-c.x, -all.min.y, -c.z), material: mat }))];
     }
 
     const height = kind === 'urn' ? 1.34 : 0.84;
@@ -186,6 +202,39 @@ function layout(plinths: PlinthBox[]): Spot[] {
       fern(p.x + lx * cos + lz * sin, p.z - lx * sin + lz * cos, (front ? 0.9 : 1.2) + rnd() * 0.8);
     }
   }
+
+  // Flowers: drifts of periwinkle or gazania with wood sorrel among them,
+  // self-sown where there's soil and light. Low enough to sit in front of a
+  // plinth without hiding it.
+  const bloom = (x: number, z: number, r: number, n: number) => {
+    const main: Kind = rnd() < 0.6 ? 'periwinkle' : 'gazania';
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = r * Math.sqrt(rnd());
+      const px = x + Math.cos(a) * d;
+      const pz = z + Math.sin(a) * d;
+      if (Math.abs(px) > W - 0.12) continue;
+      const kind: Kind = rnd() < 0.25 ? 'sorrel' : main;
+      const scale = kind === 'sorrel' ? 3.2 + rnd() * 1.4 : kind === 'periwinkle' ? 1.5 + rnd() * 0.8 : 2.2 + rnd() * 1.0;
+      out.push({ kind, variant: Math.floor(rnd() * 8), position: [px, 0, pz], rotation: rnd() * Math.PI * 2, scale });
+    }
+  };
+  for (const p of plinths) {
+    const cos = Math.cos(p.rotationY);
+    const sin = Math.sin(p.rotationY);
+    // One or two drifts at the plinth's front corners.
+    for (const sx of rnd() < 0.5 ? [-1, 1] : [rnd() < 0.5 ? -1 : 1]) {
+      const lx = sx * (p.w / 2 + 0.15);
+      const lz = p.d / 2 + 0.1;
+      bloom(p.x + lx * cos + lz * sin, p.z - lx * sin + lz * cos, 0.4 + rnd() * 0.2, 9 + Math.floor(rnd() * 5));
+    }
+  }
+  // Along the walls, in the moss: a drift in about half the bays.
+  for (let z = hall.startZ - 3; z > hall.endZ + 1; z -= hall.bay) {
+    for (const side of [-1, 1]) {
+      if (rnd() < 0.5) bloom(side * (W - 0.5), z - rnd() * hall.bay, 0.55 + rnd() * 0.3, 9 + Math.floor(rnd() * 5));
+    }
+  }
   return out;
 }
 
@@ -224,7 +273,14 @@ function Batch({ part, spots }: { part: Part; spots: Spot[] }) {
 
 function Planting({ still }: { still: boolean }) {
   const plinths = usePlinths();
-  const models = { urn: useParts('urn'), leafy: useParts('leafy'), fern: useParts('fern') };
+  const models = {
+    urn: useParts('urn'),
+    leafy: useParts('leafy'),
+    fern: useParts('fern'),
+    periwinkle: useParts('periwinkle'),
+    gazania: useParts('gazania'),
+    sorrel: useParts('sorrel'),
+  };
   const batches = useMemo(() => {
     const groups = new Map<string, Spot[]>();
     for (const spot of layout(plinths)) {
@@ -238,7 +294,7 @@ function Planting({ still }: { still: boolean }) {
     });
     // Models are stable once loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [models.urn, models.leafy, models.fern, plinths]);
+  }, [models.urn, models.leafy, models.fern, models.periwinkle, models.gazania, models.sorrel, plinths]);
   const camera = useThree((st) => st.camera);
   useEffect(() => {
     camera.layers.enable(PLANT_LAYER);

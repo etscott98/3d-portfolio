@@ -10,8 +10,7 @@ import CuratorOptions from './CuratorOptions';
 /**
  * The curator, called up rather than always on screen. It opens when the
  * visitor asks for it (the header's Curator item, "/", or "Ask about this" on
- * a plaque) and on its own when it has something to say (an answer, or an
- * invitation when a tour ends). It closes again when dismissed, when a choice
+ * a plaque), and shows the answers to what's asked in it. It closes when dismissed, when a choice
  * is taken, or a while after a plain answer. On the landing view, the
  * curator's own field is used instead.
  */
@@ -55,14 +54,13 @@ export default function CuratorDock() {
     };
   }, []);
 
-  // Something new to say: an answer to a question asked here, or an
-  // invitation (no question) when the visitor finishes reading somewhere in
-  // the gallery. Answers to the landing view's questions stay there.
+  // An answer to a question asked here. Answers to the landing view's
+  // questions stay there.
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
     if (!chat.version) return;
-    if (openRef.current || (chat.question === null && !onLanding())) setOpen(true);
+    if (openRef.current) setOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.version]);
 

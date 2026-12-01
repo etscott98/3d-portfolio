@@ -33,6 +33,7 @@ export default function CuratorThumb({ visual, compact }: { visual: Visual; comp
                   alt=""
                   fill
                   sizes="96px"
+                  loading="eager"
                   className="object-cover object-top [filter:grayscale(1)_sepia(0.45)_contrast(1.08)_brightness(0.8)] transition-[filter] duration-500 group-hover:[filter:grayscale(0.2)_sepia(0.15)_contrast(1)_brightness(0.95)]"
                 />
                 <span className="absolute inset-0 bg-gradient-to-br from-gilt-300/35 via-transparent to-black/70 mix-blend-soft-light" />
