@@ -91,7 +91,7 @@ export default function Home() {
           <div className="flex items-center gap-6">
             {/* A cameo, like a portrait miniature: oval, with a fine gilt rim. */}
             <div className="relative h-36 w-28 shrink-0 overflow-hidden rounded-[50%] ring-1 ring-gilt-400/60 ring-offset-4 ring-offset-ink md:h-44 md:w-[8.5rem]">
-              <Image src="/assets/images/profile/portrait.jpg" alt="Erin Scott" fill sizes="(min-width: 768px) 136px, 112px" className="object-cover object-[60%_35%]" />
+              <Image src="/assets/images/profile/portrait-face.webp" alt="Erin Scott among white roses" fill sizes="(min-width: 768px) 136px, 112px" className="object-cover object-center" />
             </div>
             {/* Her motto is the heading. */}
             <h2 className="font-display text-2xl italic leading-snug text-ivory md:text-[1.7rem]">{site.tagline.join(' ')}</h2>

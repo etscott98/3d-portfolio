@@ -49,7 +49,7 @@ export function visualFor(action: CuratorAction, label: string): Visual {
     case 'go_to': {
       const ids = projectsAt(action.station);
       srcs = ids.map((id) => imageFor(id));
-      if (action.station === 'about') srcs = ['/assets/images/profile/portrait.jpg'];
+      if (action.station === 'about') srcs = ['/assets/images/profile/portrait-face.webp'];
       break;
     }
     case 'arrange':
