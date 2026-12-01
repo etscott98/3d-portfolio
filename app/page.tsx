@@ -7,6 +7,7 @@ import Curator from '@/components/home/Curator';
 import AskCuratorButton from '@/components/home/AskCuratorButton';
 import CuratorDock from '@/components/home/CuratorDock';
 import ExploreButton from '@/components/home/ExploreButton';
+import AskAboutButton from '@/components/home/AskAboutButton';
 import CaseStudyReader from '@/components/gallery/CaseStudyReader';
 import { projectData, workGroups } from '@/lib/projectData';
 import { site, about, skills, testimonials } from '@/lib/content';
@@ -222,6 +223,7 @@ function WaysIn({ id }: { id: string }) {
       <Link href={`/case-study/${id}`} className="text-xs uppercase tracking-[0.2em] text-ivory/55 hover:text-ivory">
         Full case study ↗
       </Link>
+      <AskAboutButton title={projectData[id].title} />
     </div>
   );
 }

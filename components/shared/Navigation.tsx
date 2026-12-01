@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { site } from '@/lib/content';
+import CuratorNavButton from './CuratorNavButton';
 
 const links = [
   { label: 'Works', href: '/#work' },
@@ -21,7 +22,7 @@ export default function Navigation() {
             {site.tagline.join(' ')}
           </span>
         </Link>
-        <ul className="flex gap-5 md:gap-8">
+        <ul className="flex items-center gap-4 md:gap-8">
           {links.map((l) => (
             <li key={l.href}>
               <Link
@@ -32,6 +33,9 @@ export default function Navigation() {
               </Link>
             </li>
           ))}
+          <li>
+            <CuratorNavButton />
+          </li>
         </ul>
       </nav>
     </header>

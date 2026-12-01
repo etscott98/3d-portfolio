@@ -101,3 +101,22 @@ export function choose(option: CuratorOption) {
 }
 
 export const SUGGESTIONS = ['Give me a tour of her design-systems work', 'How did she cut support calls?', 'Show me mobile work', 'How do I hire Erin?'];
+
+/** What the curator panel opens with: a placeholder and a few questions to start from. */
+export interface CuratorSummons {
+  placeholder?: string;
+  suggestions?: string[];
+}
+
+/**
+ * Call the curator from anywhere. On the landing view this focuses its own
+ * field; elsewhere it opens the curator panel (CuratorDock).
+ */
+export function summonCurator(summons: CuratorSummons = {}) {
+  window.dispatchEvent(new CustomEvent<CuratorSummons>('curator:open', { detail: summons }));
+}
+
+/** Questions worth asking about one project. */
+export function projectQuestions(title: string) {
+  return [`What was Erin's role on ${title}?`, `What was the hardest problem in ${title}?`, `What changed because of ${title}?`];
+}

@@ -61,7 +61,7 @@ export default function CameraRig({ reduceMotion, shadowSize = 2048 }: { reduceM
   );
 
   const scratch = useMemo(
-    () => ({ aPos: new THREE.Vector3(), aLook: new THREE.Vector3(), bPos: new THREE.Vector3(), bLook: new THREE.Vector3(), ahead: new THREE.Vector3() }),
+    () => ({ aPos: new THREE.Vector3(), aLook: new THREE.Vector3(), bPos: new THREE.Vector3(), bLook: new THREE.Vector3(), ahead: new THREE.Vector3(), fwd: new THREE.Vector3(), right: new THREE.Vector3() }),
     [],
   );
   const goalPos = useRef(new THREE.Vector3());
@@ -132,9 +132,18 @@ export default function CameraRig({ reduceMotion, shadowSize = 2048 }: { reduceM
       goalLook.current.lerp(scratch.ahead, glance);
       goalPos.current.y += Math.sin(Math.PI * e) * 0.1;
     }
-    // Mouse parallax: a slight lean toward the cursor.
-    goalPos.current.x += pointer.current.x * 0.16;
-    goalPos.current.y -= pointer.current.y * 0.08;
+    // Mouse look: lean toward the cursor and turn the head to glance at it,
+    // in the camera's own frame so it feels the same at every angle.
+    const { fwd, right } = scratch;
+    fwd.subVectors(goalLook.current, goalPos.current);
+    const dist = fwd.length();
+    right.crossVectors(fwd, UP).normalize();
+    const px = pointer.current.x;
+    const py = pointer.current.y;
+    goalPos.current.addScaledVector(right, px * 0.2);
+    goalPos.current.y -= py * 0.09;
+    goalLook.current.addScaledVector(right, px * dist * 0.065);
+    goalLook.current.y -= py * dist * 0.035;
 
     // damp3 returns true while still moving and snaps once within EPS, so the
     // canvas stops drawing as soon as everything has settled.
