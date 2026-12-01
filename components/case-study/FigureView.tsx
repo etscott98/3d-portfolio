@@ -29,10 +29,7 @@ function Mount({ frame, crop, compact, children }: { frame: Frame; crop?: boolea
       return (
         <div
           className={`relative overflow-hidden rounded-xl ring-1 ring-inset ring-gilt-400/15 ${compact ? 'px-4 py-6' : 'px-6 py-10 md:px-12 md:py-14'}`}
-          style={{
-            background:
-              'radial-gradient(ellipse 70% 60% at 50% 38%, rgba(201,164,92,0.16), transparent 70%), radial-gradient(ellipse 90% 40% at 50% 100%, rgba(0,0,0,0.55), transparent 70%), linear-gradient(180deg, #17120e, #0d0a08)',
-          }}
+          style={{ background: STAGE_BG }}
         >
           <div className="[&_img]:[filter:drop-shadow(0_18px_22px_rgba(0,0,0,0.55))_drop-shadow(0_4px_6px_rgba(0,0,0,0.4))]">{children}</div>
         </div>
@@ -106,6 +103,22 @@ function Viewer({ figure, onClose }: { figure: Figure; onClose: () => void }) {
     document.body,
   );
 }
+
+/** Anything that opens a figure full size when clicked. */
+export function Zoomable({ figure, className, children }: { figure: Figure; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`View larger: ${figure.alt}`} className={`block cursor-zoom-in ${className ?? ''}`}>
+        {children}
+      </button>
+      {open && <Viewer figure={figure} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export const STAGE_BG =
+  'radial-gradient(ellipse 70% 60% at 50% 38%, rgba(201,164,92,0.16), transparent 70%), radial-gradient(ellipse 90% 40% at 50% 100%, rgba(0,0,0,0.55), transparent 70%), linear-gradient(180deg, #17120e, #0d0a08)';
 
 export default function FigureView({ figure, compact, sizes }: { figure: Figure; compact: boolean; sizes: string }) {
   const [open, setOpen] = useState(false);

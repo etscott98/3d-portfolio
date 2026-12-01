@@ -51,7 +51,13 @@ export type Block =
   | { kind: 'stats'; items: Stat[] }
   | { kind: 'figure'; figure: Figure }
   | { kind: 'gallery'; figures: Figure[] }
-  | { kind: 'video'; src: string; caption?: string };
+  | { kind: 'video'; src: string; caption?: string }
+  /**
+   * Screens laid out side by side (before, after) with notes set in the
+   * site's own type, rebuilt from composites whose labels were baked in.
+   * `screen` shapes the mount: a phone's rounded display, or a flat panel.
+   */
+  | { kind: 'annotated'; screen: 'phone' | 'panel'; items: { src: string; alt: string; label: string; notes?: string[] }[]; caption?: string };
 
 export type ChapterId = 'overview' | 'role' | 'problem' | 'research' | 'process' | 'solution' | 'outcome' | 'lessons';
 
@@ -169,7 +175,19 @@ export const projectData: Record<string, Project> = {
             title: 'The first attempt',
             text: 'Our first instinct was to make legacy Wi-Fi valves and new Gateway valves look identical, assuming users would read them as the same thing. It failed in beta testing.',
           },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/image of first take.png`, alt: 'First attempt at the new interface', caption: 'The first take: visual consistency that hid the real structure.', frame: 'stage' } },
+          {
+            kind: 'annotated',
+            screen: 'panel',
+            items: [
+              {
+                src: `${IMG}/flologic/parts/first-take.webp`,
+                alt: 'First attempt at the new interface: a Lab Gateway with a G-Connect valve and sensors nested under it, and a legacy Lab Unit below',
+                label: 'The first take',
+                notes: ['New-generation devices nest under their Gateway to show the hierarchy.', 'The legacy unit sits below, styled to look the same.'],
+              },
+            ],
+            caption: 'The first take: visual consistency that hid the real structure.',
+          },
         ],
       },
       {
@@ -215,7 +233,25 @@ export const projectData: Record<string, Project> = {
             before: { label: 'Device-type framing', title: 'Technical and abstract', text: '“You have a GConnect valve, a legacy valve, a Gateway, and sensors…”' },
             after: { label: 'Location framing', title: 'Spatial and familiar', text: '“This is your house. These are the devices protecting it.”' },
           },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/showing the transformation from device-centric to location-centric.png`, alt: 'Device-centric versus location-centric layouts', caption: 'From a list of hardware to a map of the home.', frame: 'stage' } },
+          {
+            kind: 'annotated',
+            screen: 'panel',
+            items: [
+              {
+                src: `${IMG}/flologic/parts/devices-old.webp`,
+                alt: 'The original app: a top menu and a flat list of devices',
+                label: 'Device-centric',
+                notes: ['An unconventional top menu, only on this page.', 'Legacy devices listed one per line.'],
+              },
+              {
+                src: `${IMG}/flologic/parts/devices-new.webp`,
+                alt: 'The redesign: devices grouped inside a card for each address',
+                label: 'Location-centric',
+                notes: ['Every device sits inside a location card with the home’s address.'],
+              },
+            ],
+            caption: 'From a list of hardware to a map of the home.',
+          },
           {
             kind: 'cards',
             items: [
@@ -233,8 +269,24 @@ export const projectData: Record<string, Project> = {
               },
             ],
           },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/picture of old app menu bar and new menu bar.png`, alt: 'The old menu next to the new tab bar', caption: 'Old menu and new tab bar.', frame: 'stage' } },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/before Gateway settings and after.png`, alt: 'Gateway settings before and after', caption: 'Gateway settings, before and after.', frame: 'stage' } },
+          {
+            kind: 'annotated',
+            screen: 'panel',
+            items: [
+              { src: `${IMG}/flologic/parts/nav-old.webp`, alt: 'The old top menu with Account, Sharing and Support', label: 'Old navigation', notes: ['Only available on one page.'] },
+              { src: `${IMG}/flologic/parts/nav-new.webp`, alt: 'The new bottom tab bar with devices, history and profile', label: 'New navigation', notes: ['A bottom bar, reachable throughout the app.'] },
+            ],
+            caption: 'Old menu and new tab bar.',
+          },
+          {
+            kind: 'annotated',
+            screen: 'phone',
+            items: [
+              { src: `${IMG}/flologic/parts/gateway-old.webp`, alt: 'The original Lab Gateway settings screen', label: 'Before' },
+              { src: `${IMG}/flologic/parts/gateway-new.webp`, alt: 'The redesigned System Settings screen, grouped like iOS settings', label: 'After' },
+            ],
+            caption: 'Gateway settings, before and after.',
+          },
         ],
       },
       {

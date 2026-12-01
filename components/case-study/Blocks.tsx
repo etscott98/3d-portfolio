@@ -1,5 +1,6 @@
 import type { Block, Chapter, Stat } from '@/lib/projectData';
 import FigureView from './FigureView';
+import AnnotatedView from './Annotated';
 
 export { FigureView };
 
@@ -136,6 +137,8 @@ export function BlockView({ block, compact = false }: { block: Block; compact?: 
           ))}
         </div>
       );
+    case 'annotated':
+      return <AnnotatedView block={block} compact={compact} />;
     case 'video':
       return (
         <figure className="cs-fig">
