@@ -16,7 +16,9 @@ export const site = {
 };
 
 export const about = {
-  body: 'I exist to learn. Every project is a new subject: the people it’s for, the systems underneath, the craft of making it feel right. Design and code are how I study the world, and whatever I learn goes straight into the next thing I make.',
+  // PLACEHOLDER bio and likes, written casually to be adjusted by Erin.
+  body: 'Hi, I’m Erin. I’m a product designer who also codes, mostly because I can’t leave a question alone: I want to know how things work, who they’re for, and how to make them feel right. Learning is kind of my whole thing, and every project teaches me something I bring to the next one.',
+  likes: ['Tending roses', 'My cat', 'Yu-Gi-Oh! (still)', 'Thrift finds', 'Late-night playlists', 'Sketchbooks'],
   pillars: [
     { title: 'Design', text: 'User-centered work backed by research, data, and measurable outcomes.' },
     { title: 'Build', text: 'Technical execution with modern frameworks, performance, and scale in mind.' },
@@ -70,13 +72,19 @@ export const skills = [
 export const testimonials = [
   {
     quote:
-      'Working with Erin is smooth because she actually understands how things get built. She hands over components that slot straight into our codebase and she catches edge cases before they hit us. It makes our whole team faster.',
+      'Honestly one of the easiest designers I’ve worked with. Erin gets how stuff actually gets built, so her handoffs just drop into our code, and she usually spots the weird edge cases before we do.',
     author: 'Senior Software Engineer',
     org: 'FloLogic',
   },
   {
     quote:
-      'Erin made my job easy. She handled the visuals, the animations, the feel of the app, and kept delivering stuff I could plug in without back-and-forth. The prototype moved as quickly as it did because she kept pushing clean, thoughtful work.',
+      'Early on we had a lot of ideas and not much shape. Erin helped us figure out who we were building for and what the product actually was. A lot of where Teamu ended up started with her.',
+    author: 'CEO',
+    org: 'Teamu',
+  },
+  {
+    quote:
+      'Erin made my life so much easier. She owned the visuals, the animations, the whole feel of the app, and whatever she sent over just worked. We moved as fast as we did because of her.',
     author: 'Founding Developer',
     org: 'Circadia',
   },

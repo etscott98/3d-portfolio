@@ -52,7 +52,7 @@ function projectText(id: string) {
 export const knowledgeBase = [
   `# ${site.name}: ${site.role}`,
   `Email: ${site.email}. LinkedIn: ${site.links.linkedin}. GitHub: ${site.links.github}.`,
-  `Motto: ${site.tagline.join(" ")} ${about.body}`,
+  `Motto: ${site.tagline.join(" ")} ${about.body} Likes: ${about.likes.join(", ")}.`,
   about.pillars.map((p) => `${p.title}: ${p.text}`).join('\n'),
   'Timeline:\n' + about.timeline.map((t) => `${t.year}: ${t.title}. ${t.text}`).join('\n'),
   ...skills.map((g) => `${g.title} skills:\n${g.items.join('\n')}`),

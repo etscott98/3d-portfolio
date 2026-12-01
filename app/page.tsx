@@ -71,16 +71,20 @@ export default function Home() {
           </div>
         </Station>
 
-        <Station id="testimonials" width="wide">
+        <Station id="testimonials" width="lg">
           <h2 className="font-display text-4xl text-ivory md:text-5xl">In their words</h2>
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
+          {/* Stacked, not in columns: the plaque has half the screen, and quotes need room to breathe. */}
+          <div className="mt-6 divide-y divide-ivory/10">
             {testimonials.map((t) => (
-              <figure key={t.org} className="border-l border-gilt-400/30 pl-4">
-                <blockquote className="font-display text-base italic leading-snug text-ivory/85 md:text-lg">
-                  “{t.quote}”
+              <figure key={t.org} className="py-5 first:pt-0 last:pb-0">
+                <blockquote className="relative pl-7 font-display text-lg italic leading-snug text-ivory/85 md:text-xl">
+                  <span aria-hidden className="absolute -top-1 left-0 font-display text-4xl not-italic leading-none text-gilt-400/70">
+                    “
+                  </span>
+                  {t.quote}
                 </blockquote>
-                <figcaption className="mt-3 text-xs uppercase tracking-[0.2em] text-ivory/50">
-                  {t.author}, {t.org}
+                <figcaption className="mt-2.5 pl-7 text-xs text-ivory/50">
+                  <span className="text-gilt-300/90">{t.org}</span> · {t.author}
                 </figcaption>
               </figure>
             ))}
@@ -97,6 +101,13 @@ export default function Home() {
             <h2 className="font-display text-2xl italic leading-snug text-ivory md:text-[1.7rem]">{site.tagline.join(' ')}</h2>
           </div>
           <p className="mt-5 text-sm leading-relaxed text-ivory/75 md:text-base">{about.body}</p>
+          <ul aria-label="Things I love" className="mt-4 flex flex-wrap gap-2">
+            {about.likes.map((l) => (
+              <li key={l} className="rounded-full border border-gilt-400/25 px-3 py-1 text-xs text-ivory/70">
+                {l}
+              </li>
+            ))}
+          </ul>
           <dl className="mt-5 space-y-3 border-t border-ivory/10 pt-5 md:mt-6 md:pt-6">
             {about.timeline.map((t, i) => (
               <div key={t.year} className={`grid-cols-[3.5rem_1fr] gap-3 ${i < 2 ? 'grid' : 'hidden md:grid'}`}>
