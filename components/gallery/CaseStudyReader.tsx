@@ -17,6 +17,15 @@ export default function CaseStudyReader() {
   const stop = reader.open;
   const project = stop ? projectData[stop.project] : null;
 
+  // Leaving the gallery (e.g. "Full page") closes the reader, which hands
+  // page scrolling back; otherwise the next page would stay frozen.
+  useEffect(
+    () => () => {
+      if (getReader().open) finishReading();
+    },
+    [],
+  );
+
   // Jump to the requested chapter (or the top) whenever the stop changes.
   useEffect(() => {
     const el = scroller.current;

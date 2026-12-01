@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import Lenis from 'lenis';
-import { scrollState, emitScroll, setLenis } from '@/lib/scroll';
+import { scrollState, emitScroll, getLenis, setLenis } from '@/lib/scroll';
 
 /**
  * The single scroll engine for the site. Lenis smooths wheel input; every
@@ -38,8 +38,10 @@ export default function SmoothScroll() {
     };
   }, []);
 
-  // New page: start at the top, unless we were sent to an anchor.
+  // New page: scrolling on (a paused gallery must never freeze the next page),
+  // and start at the top unless we were sent to an anchor.
   useEffect(() => {
+    getLenis()?.start();
     if (!window.location.hash) window.scrollTo(0, 0);
   }, [pathname]);
 
