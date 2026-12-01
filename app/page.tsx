@@ -29,7 +29,7 @@ export default function Home() {
       {/* A flex column so the curator can reorder rooms with CSS `order`. */}
       <div data-gallery className="relative z-10 flex flex-col">
         <Station id="entrance" height="h-[240vh]" width="xl" eyebrow={false}>
-          {/* Name, role and motto show in the header; the plaque is the curator's alone. */}
+          {/* Name and role show in the header; the plaque is the curator's alone. */}
           <h1 className="sr-only">
             {site.name}, {site.role}
           </h1>
@@ -95,6 +95,10 @@ export default function Home() {
             </div>
             <h2 className="font-display text-4xl leading-tight text-ivory md:text-5xl">{about.heading}</h2>
           </div>
+          {/* Her motto, set as an epigraph to the bio. */}
+          <p className="mt-5 border-l border-gilt-400/50 pl-4 font-display text-lg italic leading-snug text-gilt-100/90 md:text-xl">
+            {site.tagline.join(' ')}
+          </p>
           <p className="mt-4 text-sm leading-relaxed text-ivory/75 md:text-base">{about.body}</p>
           <dl className="mt-5 space-y-3 border-t border-ivory/10 pt-5 md:mt-6 md:pt-6">
             {about.timeline.map((t, i) => (
