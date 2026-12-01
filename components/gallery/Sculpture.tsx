@@ -90,7 +90,7 @@ function StatueMesh({ statue }: { statue: ReturnType<typeof useStatue> }) {
 }
 
 /** Loads a statue GLB: one mesh, 1 unit tall, with or without its own normals. */
-function useStatue(url: string) {
+export function useStatue(url: string) {
   // meshopt-compressed GLB; drei wires up the decoder.
   const gltf = useGLTF(url, false, true);
   return useMemo(() => {

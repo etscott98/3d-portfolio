@@ -2,254 +2,309 @@
 
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { useTexture } from '@react-three/drei';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hall } from '@/lib/gallery';
+import { usePlinths, type PlinthBox } from './plinths';
 import { GUST_GLSL, windTime } from './wind';
 
 /**
- * Ivy on the walls: vines climbing from the floor and trailing down from the
- * cornice in every bay, grown procedurally and steered around the windows
- * and pilasters. Stems are thin tubes merged into one mesh; leaves are one
- * instanced mesh of five-lobed ivy leaves painted in code. Leaves flutter
- * a little in the gusts; the vines themselves hold still, as ivy does.
+ * Ivy reclaiming the gallery. Vines are grown procedurally over flat
+ * surfaces (wall bays, pilaster fronts, plinth faces) and steered around the
+ * windows; how much each surface gets varies, from bare plaster to a pilaster
+ * swallowed whole, so it reads as years of neglect rather than decoration.
+ *
+ * Leaves are real photographs (cut from a Poly Haven scan by
+ * scripts/build-ivy-leaves.mjs), drawn as instanced cards with a normal map,
+ * layered so the inner ones sit darker in the shade of the outer ones.
  */
 
 const W = hall.halfWidth;
 const H = hall.wallHeight;
 const LAYER = 1; // Kept out of the floor reflection, like the potted plants.
+const CHUNK = 12; // Metres of hall per draw batch, so batches out of view are skipped.
+const CELLS = 8; // Leaf photos in the sprite sheet.
+
+/** A flat surface vines can grow on: a rectangle in (u, v), facing `normal`. */
+interface Surface {
+  origin: THREE.Vector3;
+  u: THREE.Vector3; // along the surface
+  v: THREE.Vector3; // up
+  normal: THREE.Vector3;
+  size: [number, number];
+  /** Places vines may not grow (windows), in (u, v). */
+  avoid?: (u: number, v: number) => boolean;
+}
+
+interface Seed {
+  u: number;
+  v: number;
+  /** Heading in radians: 0 grows up, π down, ±π/2 along. */
+  heading: number;
+  length: number;
+  /** Chance per step of branching. */
+  branch: number;
+  /** Leaves per step. */
+  density: number;
+}
 
 interface Leaf {
-  position: THREE.Vector3;
-  quaternion: THREE.Quaternion;
-  size: number;
+  matrix: THREE.Matrix4;
+  cell: number;
   shade: number;
+  hue: number;
+  z: number;
 }
 
-/** Bay spans between pilasters, and windows to grow around (right wall only). */
-function bays() {
-  const out: { z0: number; z1: number; window: boolean }[] = [];
-  for (let z = hall.startZ - 2; z - hall.bay > hall.endZ; z -= hall.bay) out.push({ z0: z - hall.bay + 0.42, z1: z - 0.42, window: true });
-  return out;
-}
-
-function grow(seed: number) {
+function rng(seed: number) {
   let s = seed;
-  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+/** Grow vines from seeds over a surface, adding leaves and stem curves. */
+function growOn(surface: Surface, seeds: Seed[], rnd: () => number, leaves: Leaf[], stems: THREE.BufferGeometry[]) {
+  const { origin, u: U, v: V, normal: N, size } = surface;
+  const base = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(U, V, N));
+  const at = (u: number, v: number, out: number) => origin.clone().addScaledVector(U, u).addScaledVector(V, v).addScaledVector(N, out);
+  const blocked = (u: number, v: number) => u < 0.02 || u > size[0] - 0.02 || v < 0.02 || v > size[1] - 0.02 || !!surface.avoid?.(u, v);
+
+  const queue = seeds.map((s) => ({ ...s, angle: s.heading, depth: 0 }));
+  const q = new THREE.Quaternion();
+  const roll = new THREE.Quaternion();
+  const tiltQ = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const Z = new THREE.Vector3(0, 0, 1);
+  const X = new THREE.Vector3(1, 0, 0);
+  let guard = 0;
+
+  while (queue.length && guard++ < 4000) {
+    const vine = queue.pop()!;
+    let { u, v, angle } = vine;
+    const step = 0.055;
+    const n = Math.floor(vine.length / step);
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < n; i++) {
+      // Wander, with a pull back toward the vine's heading.
+      angle += (rnd() - 0.5) * 0.55 - Math.atan2(Math.sin(angle - vine.heading), Math.cos(angle - vine.heading)) * 0.07;
+      const nu = u + Math.sin(angle) * step;
+      const nv = v + Math.cos(angle) * step;
+      if (blocked(nu, nv)) {
+        // Turn away and try again next step; give up if hemmed in.
+        angle += Math.PI * (0.4 + rnd() * 0.4) * (rnd() < 0.5 ? 1 : -1);
+        if (rnd() < 0.15) break;
+        continue;
+      }
+      u = nu;
+      v = nv;
+      pts.push(at(u, v, 0.008));
+      const age = 1 - i / n; // old growth near the root: bigger leaves
+
+      for (let k = 0; k < vine.density; k++) {
+        // Layered: the first leaves hug the surface, later ones stand proud of it.
+        const layer = rnd();
+        const s = (0.09 + 0.08 * age) * (0.7 + rnd() * 0.6);
+        const tilt = 0.3 + layer * 0.7 + rnd() * 0.2;
+        const lu = u + (rnd() - 0.5) * 0.16;
+        const lv = v + (rnd() - 0.5) * 0.12;
+        if (blocked(lu, lv)) continue;
+        // Leaves turn their faces out toward the light; tips droop on curtains.
+        const r = (Math.abs(vine.heading) > 2 ? Math.PI : 0) + (rnd() - 0.5) * 1.6;
+        q.copy(base).multiply(roll.setFromAxisAngle(Z, r)).multiply(tiltQ.setFromAxisAngle(X, tilt));
+        const out = 0.006 + 0.3 * s * Math.sin(tilt) + layer * 0.06;
+        const m = new THREE.Matrix4().compose(at(lu, lv, out), q, scale.set(rnd() < 0.5 ? s : -s, s, s));
+        leaves.push({ matrix: m, cell: Math.floor(rnd() * CELLS), shade: layer, hue: rnd(), z: origin.z + U.z * lu });
+      }
+
+      if (vine.depth < 3 && i > 6 && rnd() < vine.branch) {
+        const side = rnd() < 0.5 ? -1 : 1;
+        const along = Math.abs(Math.sin(vine.heading)) > 0.9;
+        const heading = along && rnd() < 0.7 ? Math.PI : vine.heading + side * (0.5 + rnd() * 0.6);
+        queue.push({
+          ...vine,
+          u,
+          v,
+          // Branches off a run along the cornice hang down; others fan out.
+          heading,
+          angle: heading,
+          length: (n - i) * step * (0.35 + rnd() * 0.5) + 0.3,
+          depth: vine.depth + 1,
+        });
+      }
+    }
+    if (pts.length > 3) {
+      const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(3, pts.length >> 1), vine.depth ? 0.005 : 0.011, 3, false);
+      g.deleteAttribute('uv');
+      stems.push(g);
+    }
+  }
+}
+
+/** Every surface in the hall, and how far the ivy has got on it. */
+function plan(plinths: PlinthBox[]) {
+  const rnd = rng(41);
   const leaves: Leaf[] = [];
   const stems: THREE.BufferGeometry[] = [];
 
-  const inWindow = (side: number, z: number, y: number, c: number) => side > 0 && Math.abs(z - c) < 0.75 && y > 2.55 && y < 4.6;
+  for (let zp = hall.startZ - 2; zp - hall.bay > hall.endZ; zp -= hall.bay) {
+    for (const side of [-1, 1]) {
+      const N = new THREE.Vector3(-side, 0, 0);
+      const z0 = zp - 0.33;
+      const len = hall.bay - 0.66;
+      const c = len / 2;
+      // Windows (right wall): leave the glass clear.
+      const avoid = side > 0 ? (u: number, v: number) => Math.abs(u - c) < 0.68 && v > 2.62 && v < 4.5 : undefined;
+      const wall: Surface = { origin: new THREE.Vector3(side * (W - 0.004), 0, z0), u: new THREE.Vector3(0, 0, -1), v: new THREE.Vector3(0, 1, 0), normal: N, size: [len, H - 0.32], avoid };
 
-  for (const side of [-1, 1]) {
-    // Faces into the hall: the leaf plane's +Z turned to point away from the wall.
-    const wallTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -side * (Math.PI / 2));
-    for (const bay of bays()) {
-      const c = (bay.z0 + bay.z1) / 2;
-      // Two climbers from the floor near the pilasters, and a curtain from the cornice.
-      // target: the heading each vine drifts back to (0 = straight up or down, ±π/2 = along the wall).
-      const starts: { z: number; y: number; dir: number; length: number; target: number }[] = [
-        { z: bay.z1 - 0.1 - rnd() * 0.4, y: 0.25, dir: 1, length: 2.6 + rnd() * 2.0, target: -0.25 },
-        { z: bay.z0 + 0.1 + rnd() * 0.4, y: 0.25, dir: 1, length: 2.6 + rnd() * 2.0, target: 0.25 },
-        { z: c + (rnd() - 0.5) * 2, y: 0.25, dir: 1, length: 1.2 + rnd() * 1.4, target: 0 },
-        // A garland under the cornice, run along the bay from each end.
-        { z: bay.z0 + 0.05, y: H - 0.42, dir: 1, length: (bay.z1 - bay.z0) * 0.7, target: Math.PI / 2 },
-        { z: bay.z1 - 0.05, y: H - 0.5, dir: 1, length: (bay.z1 - bay.z0) * 0.7, target: -Math.PI / 2 },
-      ];
-      const trailing = 5 + Math.floor(rnd() * 4);
-      for (let i = 0; i < trailing; i++) {
-        starts.push({ z: bay.z0 + rnd() * (bay.z1 - bay.z0), y: H - 0.42 - rnd() * 0.1, dir: -1, length: 0.5 + rnd() * 2.0, target: 0 });
+      // Bare, a foothold, or taken over.
+      const roll = rnd();
+      const seeds: Seed[] = [];
+      if (roll > 0.22) {
+        const heavy = roll > 0.62;
+        // From the corners where wall meets pilaster: the classic foothold.
+        for (const u of [0.1, len - 0.1]) {
+          if (rnd() < (heavy ? 0.95 : 0.6))
+            seeds.push({ u, v: 0.1, heading: (u < c ? 1 : -1) * 0.3, length: heavy ? 3 + rnd() * 1.8 : 1.2 + rnd() * 1.6, branch: heavy ? 0.09 : 0.05, density: heavy ? 3 : 2 });
+        }
+        // A curtain from the cornice, hung off a run along it.
+        if (heavy || rnd() < 0.5) {
+          const from = rnd() < 0.5;
+          seeds.push({ u: from ? 0.1 : len - 0.1, v: H - 0.45, heading: (from ? 1 : -1) * (Math.PI / 2), length: len * (0.5 + rnd() * 0.5), branch: heavy ? 0.13 : 0.07, density: 2 });
+        }
+        if (heavy && rnd() < 0.6) seeds.push({ u: c + (rnd() - 0.5) * 2, v: 0.1, heading: 0, length: 1.5 + rnd() * 2, branch: 0.06, density: 2 });
       }
+      growOn(wall, seeds, rnd, leaves, stems);
 
-      // Each vine is a wandering walk on the wall; many branch, some twice over.
-      const queue = starts.map((st) => ({ ...st, angle: st.target, depth: 0 }));
-      while (queue.length) {
-        const v = queue.pop()!;
-        const pts: THREE.Vector3[] = [];
-        let z = v.z;
-        let y = v.y;
-        let a = v.angle;
-        const step = 0.05;
-        const n = Math.floor(v.length / step);
-        for (let i = 0; i < n; i++) {
-          // Wander, with a pull back toward the vine's heading.
-          a += (rnd() - 0.5) * 0.5 - (a - v.target) * 0.08;
-          let nz = z + Math.sin(a) * step;
-          const ny = y + Math.cos(a) * step * v.dir;
-          // Turn back from pilasters and windows instead of growing through them.
-          if (nz < bay.z0 || nz > bay.z1 || inWindow(side, nz, ny, c)) {
-            a = -a;
-            nz = z;
-            if (inWindow(side, nz, ny, c)) break;
-          }
-          if (ny < 0.2 || ny > H - 0.3) break;
-          z = nz;
-          y = ny;
-          pts.push(new THREE.Vector3(side * (W - 0.012), y, z));
-          const t = i / n;
-
-          // Leaves: two to four per step, larger on old growth, smaller at the tip.
-          const count = 2 + Math.floor(rnd() * 3);
-          for (let k = 0; k < count; k++) {
-            const size = (0.19 - 0.09 * t) * (0.75 + rnd() * 0.5) * (v.depth ? 0.85 : 1);
-            const tilt = 0.25 + rnd() * 0.6; // lifted off the wall
-            const roll = (v.dir > 0 ? 0 : Math.PI) + (rnd() - 0.5) * 2.0; // tip up, or down when trailing
-            const q = wallTurn
-              .clone()
-              .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll))
-              .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tilt));
-            // Sit to one side of the stem, off the wall by enough not to clip it.
-            const offZ = (k % 2 ? -1 : 1) * (0.02 + rnd() * 0.07);
-            const off = 0.015 + size * 0.5 * Math.sin(tilt);
-            const position = new THREE.Vector3(side * (W - off - k * 0.004), y + (rnd() - 0.3) * 0.07, z + offZ);
-            if (inWindow(side, position.z, position.y, c)) continue;
-            leaves.push({ position, quaternion: q, size, shade: rnd() });
-          }
-
-          if (v.depth < 3 && i > 6 && rnd() < 0.06) {
-            // Off the garland, branches trail straight down.
-            const garland = Math.abs(v.target) > 1;
-            queue.push({
-              z,
-              y,
-              dir: garland ? -1 : v.dir,
-              target: garland ? 0 : v.target,
-              angle: garland ? 0 : a + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.5),
-              length: garland ? 0.4 + rnd() * 1.6 : (n - i) * step * (0.4 + rnd() * 0.4),
-              depth: v.depth + 1,
-            });
-          }
-        }
-        if (pts.length > 3) {
-          const curve = new THREE.CatmullRomCurve3(pts);
-          const g = new THREE.TubeGeometry(curve, Math.max(4, Math.floor(pts.length / 2)), v.depth ? 0.005 : 0.008, 3, false);
-          g.deleteAttribute('uv');
-          stems.push(g);
-        }
+      // Some pilasters are swallowed whole, base to capital.
+      if (rnd() < 0.4) {
+        const pil: Surface = { origin: new THREE.Vector3(side * (W - 0.225), 0, zp + 0.31), u: new THREE.Vector3(0, 0, -1), v: new THREE.Vector3(0, 1, 0), normal: N, size: [0.62, H - 0.45] };
+        growOn(pil, [0.15, 0.47].map((u) => ({ u, v: 0.1, heading: 0, length: 2.5 + rnd() * 2.2, branch: 0.1, density: 3 })), rnd, leaves, stems);
       }
     }
   }
-  return { leaves, stem: mergeGeometries(stems) };
-}
 
-/** A five-lobed ivy leaf, painted once: deep green, paler veins, darker edge. */
-function leafTexture() {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const cx = size / 2;
-  const cy = size * 0.56; // where the stalk joins
-  // Lobes: tip, two side lobes, two small basal lobes; a notch at the stalk.
-  const lobes = [
-    [Math.PI / 2, 1],
-    [Math.PI / 2 + 1.15, 0.72],
-    [Math.PI / 2 - 1.15, 0.72],
-    [Math.PI / 2 + 2.25, 0.5],
-    [Math.PI / 2 - 2.25, 0.5],
-  ];
-  const radius = (th: number) => {
-    let r = 0.22;
-    for (const [a, l] of lobes) {
-      const d = Math.atan2(Math.sin(th - a), Math.cos(th - a));
-      r = Math.max(r, l * Math.exp(-((d / 0.5) ** 2)) + 0.18);
-    }
-    return r * size * 0.42;
-  };
-  ctx.beginPath();
-  for (let i = 0; i <= 180; i++) {
-    const th = (i / 180) * Math.PI * 2;
-    const r = radius(th);
-    // Canvas y runs down; the leaf's tip points up.
-    ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(th) * r, cy - Math.sin(th) * r);
-  }
-  ctx.closePath();
-  const fill = ctx.createRadialGradient(cx, cy, 4, cx, cy, size * 0.45);
-  fill.addColorStop(0, '#5d7a38');
-  fill.addColorStop(0.7, '#3f5a26');
-  fill.addColorStop(1, '#2c4219');
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  ctx.strokeStyle = 'rgba(190, 210, 150, 0.45)';
-  ctx.lineCap = 'round';
-  for (const [a, l] of lobes) {
-    ctx.lineWidth = 3.2 * (l as number);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    const r = radius(a as number) * 0.92;
-    ctx.quadraticCurveTo(cx + Math.cos(a as number) * r * 0.5 + 4, cy - Math.sin(a as number) * r * 0.5, cx + Math.cos(a as number) * r, cy - Math.sin(a as number) * r);
-    ctx.stroke();
-  }
-  ctx.restore();
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function leafMaterial() {
-  const m = new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, metalness: 0 });
-  m.onBeforeCompile = (shader) => {
-    shader.uniforms.uWindTime = windTime;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uWindTime;\n' + GUST_GLSL)
-      .replace(
-        '#include <begin_vertex>',
-        /* glsl */ `#include <begin_vertex>
-        {
-          vec3 root = (modelMatrix * instanceMatrix[3]).xyz;
-          float ph = root.y * 3.1 + root.z * 2.3;
-          float gust = windGust(root, uWindTime);
-          // Leaves lift and settle on their stalks; the tip moves most.
-          float lift = (position.y + 0.1) * (0.05 + 0.12 * gust) * sin(uWindTime * (1.6 + fract(ph) * 0.8) + ph);
-          transformed.z += lift;
-        }`,
+  // Plinths: ivy has started up a face or two of most of them.
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const p of plinths) {
+    const rot = new THREE.Quaternion().setFromAxisAngle(up, p.rotationY);
+    const faces: { n: [number, number, number]; u: [number, number, number]; w: number; off: number }[] = [
+      { n: [0, 0, 1], u: [1, 0, 0], w: p.w, off: p.d / 2 },
+      { n: [1, 0, 0], u: [0, 0, -1], w: p.d, off: p.w / 2 },
+      { n: [0, 0, -1], u: [-1, 0, 0], w: p.w, off: p.d / 2 },
+      { n: [-1, 0, 0], u: [0, 0, 1], w: p.d, off: p.w / 2 },
+    ];
+    for (const f of faces) {
+      if (rnd() < 0.45) continue;
+      const N = new THREE.Vector3(...f.n).applyQuaternion(rot);
+      const U = new THREE.Vector3(...f.u).applyQuaternion(rot);
+      const origin = new THREE.Vector3(p.x, 0, p.z).addScaledVector(N, f.off + 0.002).addScaledVector(U, -f.w / 2);
+      const u = rnd() < 0.5 ? 0.06 : f.w - 0.06; // from a corner
+      growOn(
+        { origin, u: U, v: up, normal: N, size: [f.w, p.h - 0.06] },
+        [{ u, v: 0.04, heading: (u < f.w / 2 ? 1 : -1) * (0.4 + rnd() * 0.5), length: 0.5 + rnd() * 0.9, branch: 0.08, density: 2 }],
+        rnd,
+        leaves,
+        stems,
       );
-  };
-  m.customProgramCacheKey = () => 'ivy-leaf';
-  return m;
+    }
+  }
+
+  return { leaves, stem: stems.length ? mergeGeometries(stems) : null };
 }
 
-/** The clock is advanced by the potted plants (and held still with reduced motion). */
+function useLeafMaterial() {
+  const maps = useTexture({ map: '/textures/ivy/leaves_color.webp', normalMap: '/textures/ivy/leaves_normal.webp' });
+  return useMemo(() => {
+    maps.map.colorSpace = THREE.SRGBColorSpace;
+    maps.map.anisotropy = 4;
+    const m = new THREE.MeshStandardMaterial({ ...maps, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.62, normalScale: new THREE.Vector2(0.9, 0.9) });
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.uWindTime = windTime;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aCell;\nuniform float uWindTime;\n' + GUST_GLSL)
+        .replace(
+          '#include <uv_vertex>',
+          /* glsl */ `#include <uv_vertex>
+          {
+            // This leaf's photo in the 4 x 2 sprite sheet.
+            vec2 cellUv = (uv + vec2(mod(aCell, 4.0), 1.0 - floor(aCell / 4.0))) / vec2(4.0, 2.0);
+            vMapUv = cellUv;
+            vNormalMapUv = cellUv;
+          }`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          /* glsl */ `#include <begin_vertex>
+          {
+            vec3 root = (modelMatrix * instanceMatrix[3]).xyz;
+            float ph = root.y * 3.1 + root.z * 2.3 + root.x;
+            float gust = windGust(root, uWindTime);
+            // Leaves stir on their stalks in the draught; the tip moves most.
+            transformed.z += (position.y + 0.2) * (0.03 + 0.08 * gust) * sin(uWindTime * (1.3 + fract(ph) * 0.7) + ph);
+          }`,
+        );
+    };
+    m.customProgramCacheKey = () => 'ivy-photo-leaf';
+    return m;
+  }, [maps]);
+}
+
+/** The draught's clock is advanced by the potted plants (and held still with reduced motion). */
 export default function Ivy() {
-  const { leaves, stems } = useMemo(() => {
-    const { leaves: list, stem } = grow(29);
-    // Leaf plane: 1 × 1, stalk at the origin (the texture's join point).
-    const plane = new THREE.PlaneGeometry(1, 1).translate(0, 0.06, 0);
-    const mesh = new THREE.InstancedMesh(plane, leafMaterial(), list.length);
-    const m = new THREE.Matrix4();
-    const scale = new THREE.Vector3();
+  const plinths = usePlinths();
+  const material = useLeafMaterial();
+
+  const { batches, stems } = useMemo(() => {
+    const { leaves, stem } = plan(plinths);
+    // Leaf card: 1 × 1, the stalk joining at (0.5, 0.3), as in the sprite sheet.
+    const card = new THREE.PlaneGeometry(1, 1).translate(0, 0.2, 0);
     const color = new THREE.Color();
-    list.forEach((l, i) => {
-      mesh.setMatrixAt(i, m.compose(l.position, l.quaternion, scale.setScalar(l.size)));
-      // A tint over the painted leaf: from deep shade to young, yellower leaves.
-      mesh.setColorAt(i, color.setHSL(0.17 + l.shade * 0.1, 0.35, 0.62 + l.shade * 0.3));
+    const groups = new Map<number, Leaf[]>();
+    for (const l of leaves) {
+      const k = Math.floor((hall.startZ - l.z) / CHUNK);
+      groups.set(k, [...(groups.get(k) ?? []), l]);
+    }
+    const out = [...groups.values()].map((list) => {
+      const geometry = card.clone();
+      geometry.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(list.map((l) => l.cell)), 1));
+      const mesh = new THREE.InstancedMesh(geometry, material, list.length);
+      list.forEach((l, i) => {
+        mesh.setMatrixAt(i, l.matrix);
+        // Inner leaves sit in the shade of the outer ones; some are younger and yellower.
+        const b = 0.42 + 0.58 * l.shade;
+        mesh.setColorAt(i, color.setRGB(b * (0.92 + l.hue * 0.12), b, b * (0.8 + (1 - l.hue) * 0.15)));
+      });
+      mesh.receiveShadow = true;
+      mesh.layers.set(LAYER);
+      mesh.computeBoundingSphere();
+      return mesh;
     });
-    mesh.receiveShadow = true;
-    mesh.layers.set(LAYER);
-    mesh.computeBoundingSphere();
-    const stemMesh = new THREE.Mesh(stem, new THREE.MeshStandardMaterial({ color: '#4a3b28', roughness: 0.9 }));
-    stemMesh.layers.set(LAYER);
-    return { leaves: mesh, stems: stemMesh };
-  }, []);
+    let stemMesh: THREE.Mesh | null = null;
+    if (stem) {
+      stemMesh = new THREE.Mesh(stem, new THREE.MeshStandardMaterial({ color: '#3b2f22', roughness: 0.95 }));
+      stemMesh.layers.set(LAYER);
+    }
+    card.dispose();
+    return { batches: out, stems: stemMesh, count: leaves.length };
+  }, [plinths, material]);
 
   useEffect(
     () => () => {
-      leaves.geometry.dispose();
-      (leaves.material as THREE.MeshStandardMaterial).map?.dispose();
-      (leaves.material as THREE.Material).dispose();
-      leaves.dispose();
-      stems.geometry.dispose();
-      (stems.material as THREE.Material).dispose();
+      for (const b of batches) {
+        b.geometry.dispose();
+        b.dispose();
+      }
+      stems?.geometry.dispose();
+      (stems?.material as THREE.Material | undefined)?.dispose();
     },
-    [leaves, stems],
+    [batches, stems],
   );
 
   return (
     <>
-      <primitive object={stems} />
-      <primitive object={leaves} />
+      {stems && <primitive object={stems} />}
+      {batches.map((b, i) => (
+        <primitive key={i} object={b} />
+      ))}
     </>
   );
 }

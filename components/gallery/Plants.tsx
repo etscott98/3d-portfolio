@@ -6,14 +6,17 @@ import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { hall } from '@/lib/gallery';
 import Ivy from './Ivy';
+import Overgrowth from './Overgrowth';
+import { usePlinths, type PlinthBox } from './plinths';
 import { GUST_GLSL, windTime } from './wind';
 
 /**
- * Potted citrus-house greenery along both walls, the way Florentine palaces
- * wintered their plants in long galleries: a plant in a terracotta pot in the
- * in each bay, ferns banked at the foot of every pilaster, and ivy climbing
- * the walls and trailing from the cornice (Ivy.tsx). Models are photo
- * scans from Poly Haven (CC0), built by scripts/build-plants.mjs.
+ * A gallery nature has started to take back: potted plants left where they
+ * stood along the walls, ferns crowding the foot of every plinth and rooted
+ * here and there along the walls, ivy over walls, pilasters and plinths
+ * (Ivy.tsx), and moss and damp creeping across floor and plaster
+ * (Overgrowth.tsx). Plant models are photo scans from Poly Haven (CC0),
+ * built by scripts/build-plants.mjs.
  *
  * Leaves and stems sway in a soft draught: a slow sway that grows with
  * height, gusts that roll down the hall, and a quicker flutter at the tips.
@@ -135,34 +138,52 @@ interface Spot {
 }
 
 /** Along both walls: a potted plant in each bay, ferns banked around each pilaster. */
-function layout(): Spot[] {
+function layout(plinths: PlinthBox[]): Spot[] {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const W = hall.halfWidth;
   const out: Spot[] = [];
+  const fern = (x: number, z: number, scale: number) =>
+    out.push({ kind: 'fern', variant: Math.floor(rnd() * 4), position: [x, 0, z], rotation: rnd() * Math.PI * 2, scale });
+
   let bay = 0;
   for (let z = hall.startZ - 2; z > hall.endZ + 1; z -= hall.bay, bay++) {
     for (const side of [-1, 1]) {
-      for (const dz of [-0.75, 0, 0.75]) {
-        out.push({
-          kind: 'fern',
-          variant: Math.floor(rnd() * 4),
-          position: [side * (W - (dz ? 0.45 : 0.62) - rnd() * 0.1), 0, z + dz + (rnd() - 0.5) * 0.25],
-          rotation: rnd() * Math.PI * 2,
-          scale: 1.5 + rnd() * 0.6,
-        });
+      // A few ferns have rooted where the floor meets the wall, here and there.
+      if (rnd() < 0.4) {
+        const n = 1 + Math.floor(rnd() * 3);
+        const at = z - rnd() * hall.bay;
+        for (let i = 0; i < n; i++) fern(side * (W - 0.4 - rnd() * 0.3), at + (rnd() - 0.5) * 1.2, 1.3 + rnd() * 0.8);
       }
       const c = z - hall.bay / 2;
-      if (c < hall.endZ + 1.5) continue;
-      // One to a bay; the kinds alternate along the wall and across the hall.
+      // Pots left where they were, not in every bay.
+      if (c < hall.endZ + 1.5 || rnd() < 0.35) continue;
       const kind: Kind = (bay + (side > 0 ? 1 : 0)) % 2 ? 'urn' : 'leafy';
       out.push({
         kind,
         variant: 0,
-        position: [side * (W - 0.62), 0, c + (rnd() - 0.5) * 0.6],
+        position: [side * (W - 0.6 - rnd() * 0.3), 0, c + (rnd() - 0.5) * 3],
         rotation: rnd() * Math.PI * 2,
         scale: kind === 'urn' ? 1.25 + rnd() * 0.25 : 1.45 + rnd() * 0.25,
       });
+    }
+  }
+
+  // Ferns crowding the foot of each plinth, thicker at the back and corners.
+  for (const p of plinths) {
+    const n = 6 + Math.floor(rnd() * 4);
+    const cos = Math.cos(p.rotationY);
+    const sin = Math.sin(p.rotationY);
+    for (let i = 0; i < n; i++) {
+      // A point just outside the plinth's edge, in its own frame.
+      const a = rnd() * Math.PI * 2;
+      const front = Math.sin(a) > 0.3; // the side you approach from: keep it mostly clear
+      if (front && rnd() > 0.2) continue;
+      const ex = Math.cos(a) * (p.w / 2 + 0.12 + rnd() * 0.25);
+      const ez = Math.sin(a) * (p.d / 2 + 0.12 + rnd() * 0.25);
+      const lx = Math.max(-p.w / 2 - 0.4, Math.min(p.w / 2 + 0.4, ex));
+      const lz = Math.max(-p.d / 2 - 0.4, Math.min(p.d / 2 + 0.4, ez));
+      fern(p.x + lx * cos + lz * sin, p.z - lx * sin + lz * cos, (front ? 0.9 : 1.2) + rnd() * 0.8);
     }
   }
   return out;
@@ -202,10 +223,11 @@ function Batch({ part, spots }: { part: Part; spots: Spot[] }) {
 }
 
 function Planting({ still }: { still: boolean }) {
+  const plinths = usePlinths();
   const models = { urn: useParts('urn'), leafy: useParts('leafy'), fern: useParts('fern') };
   const batches = useMemo(() => {
     const groups = new Map<string, Spot[]>();
-    for (const spot of layout()) {
+    for (const spot of layout(plinths)) {
       const chunk = Math.floor((hall.startZ - spot.position[2]) / CHUNK);
       const key = `${chunk}:${spot.kind}:${spot.variant % models[spot.kind].length}`;
       groups.set(key, [...(groups.get(key) ?? []), spot]);
@@ -216,7 +238,7 @@ function Planting({ still }: { still: boolean }) {
     });
     // Models are stable once loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [models.urn, models.leafy, models.fern]);
+  }, [models.urn, models.leafy, models.fern, plinths]);
   const camera = useThree((st) => st.camera);
   useEffect(() => {
     camera.layers.enable(PLANT_LAYER);
@@ -242,6 +264,7 @@ export default function Plants({ still }: { still: boolean }) {
   }, []);
   return ready ? (
     <>
+      <Overgrowth />
       <Planting still={still} />
       <Ivy />
     </>
