@@ -30,6 +30,8 @@ export const scrollState = {
    * instead of the page scroll: station index and orbit phase (0 to 1).
    */
   reading: null as { station: number; q: number } | null,
+  /** Frames left in which the camera should cut straight to its pose (set by fadeTo). */
+  snap: 0,
 };
 
 type Listener = () => void;

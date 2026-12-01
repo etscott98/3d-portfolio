@@ -19,7 +19,8 @@ export default function SmoothScroll() {
       // Higher lerp means less smoothing. With reduced motion, follow input exactly.
       lerp: reduceMotion ? 1 : 0.1,
       smoothWheel: !reduceMotion,
-      anchors: true,
+      // In-page links fade rather than scroll (lib/tour.ts goToAnchor).
+      anchors: false,
     });
     setLenis(lenis);
 

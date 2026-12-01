@@ -11,7 +11,8 @@
 import { stations } from './gallery';
 import { projectData, stationForProject, type ChapterId } from './projectData';
 import { emitScroll, getLenis, scrollState } from './scroll';
-import { applyActions } from './tour';
+import { arriveAt } from './tour';
+import { fadeTo } from './transition';
 import { invite, markSeen } from './curatorChat';
 
 export interface TourStop {
@@ -54,12 +55,18 @@ export function openCase(stop: TourStop) {
   if (!projectData[stop.project]) return;
   const stationId = stationForProject(stop.project);
   const station = stations.findIndex((s) => s.id === stationId);
-  if (stationId) applyActions([{ type: 'go_to', station: stationId }]);
-  // Reading drives the camera; the page itself holds still under the panel.
-  scrollState.reading = station >= 0 ? { station, q: 0.15 } : null;
-  getLenis()?.stop();
-  markSeen(stop.project);
-  set({ ...state, open: stop });
+  const open = () => {
+    if (stationId) arriveAt(stationId);
+    // Reading drives the camera; the page itself holds still under the panel.
+    scrollState.reading = station >= 0 ? { station, q: 0.15 } : null;
+    getLenis()?.stop();
+    markSeen(stop.project);
+    set({ ...state, open: stop });
+  };
+  // Already looking at this statue (e.g. the next chapter of a tour): stay. Elsewhere: fade there.
+  const here = scrollState.reading?.station ?? scrollState.active;
+  if (station === here && (scrollState.reading || scrollState.t === 0)) open();
+  else fadeTo(open);
 }
 
 export function closeReader() {

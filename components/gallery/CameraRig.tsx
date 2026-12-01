@@ -149,7 +149,9 @@ export default function CameraRig({ reduceMotion, shadowSize = 2048 }: { reduceM
     // canvas stops drawing as soon as everything has settled.
     const d = Math.min(dt, 0.05);
     let moving = false;
-    if (first.current || reduceMotion) {
+    const snap = scrollState.snap > 0;
+    if (snap) scrollState.snap--;
+    if (first.current || reduceMotion || snap) {
       camera.position.copy(goalPos.current);
       look.current.copy(goalLook.current);
       first.current = false;
@@ -162,6 +164,16 @@ export default function CameraRig({ reduceMotion, shadowSize = 2048 }: { reduceM
     // Key light: high, between the viewer and the active piece.
     const target = lightTargets[scrollState.active];
     spotGoal.current.lerpVectors(target, goalPos.current, 0.4).setY(4.3);
+    if (spot.current && snap) {
+      spot.current.position.copy(spotGoal.current);
+      spot.current.target.position.copy(target);
+    }
+    if (rim.current && snap) {
+      rimGoal.current.subVectors(target, goalPos.current).setY(0).normalize().multiplyScalar(1.6).add(target);
+      rimGoal.current.y = target.y + 2.2;
+      rim.current.position.copy(rimGoal.current);
+      rim.current.target.position.copy(target);
+    }
     if (spot.current) {
       moving = easing.damp3(spot.current.position, spotGoal.current, 0.35, d, Infinity, undefined, EPS) || moving;
       moving = easing.damp3(spot.current.target.position, target, 0.35, d, Infinity, undefined, EPS) || moving;
@@ -176,7 +188,7 @@ export default function CameraRig({ reduceMotion, shadowSize = 2048 }: { reduceM
       moving = easing.damp3(rim.current.target.position, target, 0.35, d, Infinity, undefined, EPS) || moving;
       rim.current.target.updateMatrixWorld();
     }
-    if (moving) invalidate();
+    if (moving || snap) invalidate();
   });
 
   return (

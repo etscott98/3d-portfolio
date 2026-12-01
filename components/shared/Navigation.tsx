@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { site } from '@/lib/content';
 import CuratorNavButton from './CuratorNavButton';
+import NavLink from './NavLink';
 
 const links = [
   { label: 'Works', href: '/#work' },
@@ -25,12 +26,12 @@ export default function Navigation() {
         <ul className="flex items-center gap-4 md:gap-8">
           {links.map((l) => (
             <li key={l.href}>
-              <Link
+              <NavLink
                 href={l.href}
                 className="roman text-xs text-ivory/70 transition-colors hover:text-gilt-300 md:text-sm"
               >
                 {l.label}
-              </Link>
+              </NavLink>
             </li>
           ))}
           <li>

@@ -8,6 +8,7 @@
  * walks the new route through the hall.
  */
 import { getLenis } from './scroll';
+import { fadeTo } from './transition';
 import type { ChapterId } from './projectData';
 // Circular with reader.ts, which is safe: each only calls the other at runtime.
 import { openCase, startTour } from './reader';
@@ -55,15 +56,15 @@ function setTour(next: TourState) {
 
 const sectionFor = (id: string) => document.querySelector<HTMLElement>(`[data-station="${id}"]`);
 
-/** Scroll so the camera arrives at a station (the start of its dwell). */
-function arriveAt(id: string) {
+/** Scroll so the camera is at a station (the start of its dwell), at once: callers fade around it. */
+export function arriveAt(id: string) {
   const el = sectionFor(id);
   const lenis = getLenis();
   if (!el || !lenis) return;
   const span = Math.max(0, el.offsetHeight - window.innerHeight);
   const y = el.getBoundingClientRect().top + window.scrollY + span * 0.3;
   // force: still walk there when page scrolling is paused (e.g. under the reader).
-  lenis.scrollTo(y, { duration: 2.4, force: true });
+  lenis.scrollTo(y, { immediate: true, force: true });
 }
 
 export function applyActions(actions: CuratorAction[]) {
@@ -77,6 +78,8 @@ export function applyActions(actions: CuratorAction[]) {
     } else if (a.type === 'arrange') {
       const chosen = a.stations.filter((id) => !FIXED_STATIONS.includes(id) && sectionFor(id));
       if (!chosen.length) continue;
+      const title = a.title;
+      fadeTo(() => {
       document.querySelectorAll<HTMLElement>('[data-station]').forEach((el) => {
         const id = el.dataset.station!;
         if (id === 'entrance') el.style.order = '0';
@@ -87,16 +90,33 @@ export function applyActions(actions: CuratorAction[]) {
           el.style.order = i < 0 ? '' : String(i + 1);
         }
       });
-      setTour({ stations: chosen, title: a.title });
-      // Let the layout settle, then walk to the first result.
-      requestAnimationFrame(() => requestAnimationFrame(() => arriveAt(chosen[0])));
+      setTour({ stations: chosen, title });
+      arriveAt(chosen[0]);
+      });
     } else if (a.type === 'open') {
       openCase({ project: a.project, chapter: a.chapter });
     } else if (a.type === 'tour') {
       startTour(a.title, a.stops);
     } else if (a.type === 'go_to') {
-      if (sectionFor(a.station)?.hidden) applyActions([{ type: 'reset' }]);
-      requestAnimationFrame(() => arriveAt(a.station));
+      goTo(a.station);
     }
   }
+}
+
+/** Take the visitor to a station: a fade, not a walk down the hall. */
+export function goTo(station: string, after?: () => void) {
+  return fadeTo(() => {
+    if (sectionFor(station)?.hidden) applyActions([{ type: 'reset' }]);
+    arriveAt(station);
+  }, after);
+}
+
+/** Follow an in-page #anchor link (header links) with the same fade. */
+export function goToAnchor(hash: string) {
+  const el = document.getElementById(hash.replace(/^#/, ''));
+  const station = el?.closest<HTMLElement>('[data-station]')?.dataset.station ?? el?.dataset.station;
+  if (!station) return false;
+  history.replaceState(null, '', `#${el!.id}`);
+  goTo(station);
+  return true;
 }
