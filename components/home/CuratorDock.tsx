@@ -55,10 +55,15 @@ export default function CuratorDock() {
     };
   }, []);
 
-  // Something new to say: open, unless the landing view is showing it already.
+  // Something new to say: an answer to a question asked here, or an
+  // invitation (no question) when the visitor finishes reading somewhere in
+  // the gallery. Answers to the landing view's questions stay there.
+  const openRef = useRef(open);
+  openRef.current = open;
   useEffect(() => {
-    if (!chat.version || onLanding()) return;
-    setOpen(true);
+    if (!chat.version) return;
+    if (openRef.current || (chat.question === null && !onLanding())) setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chat.version]);
 
   // Plain answers fade after a while; choices stay until one is picked.

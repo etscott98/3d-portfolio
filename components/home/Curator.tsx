@@ -34,6 +34,24 @@ export default function Curator() {
       <p className="roman text-xs text-gilt-300">The curator</p>
       <h2 className="mt-1 font-display text-2xl leading-tight text-ivory md:text-3xl">What would you like to see?</h2>
 
+      {/* The conversation reads top-down, like a chat: answer above, field below. */}
+      <div aria-live="polite">
+        {chat.busy ? (
+          <div className="mt-4">
+            <p className="text-xs uppercase tracking-[0.18em] text-ivory/40">You asked: {chat.question}</p>
+            <p className="mt-1 animate-pulse font-display text-lg italic text-ivory/50">The curator is considering…</p>
+          </div>
+        ) : chat.reply ? (
+          <div className="mt-4">
+            {chat.question && <p className="text-xs uppercase tracking-[0.18em] text-ivory/40">You asked: {chat.question}</p>}
+            <p className="mt-1 font-display text-lg leading-snug text-ivory md:text-xl">{chat.reply}</p>
+            <div data-lenis-prevent className="max-h-[42svh] overflow-y-auto">
+              <CuratorOptions options={chat.options} />
+            </div>
+          </div>
+        ) : null}
+      </div>
+
       <form
         onSubmit={onSubmit}
         className="mt-4 flex items-center gap-3 border border-gilt-400/50 bg-black/50 pl-4 shadow-[0_0_40px_rgba(201,164,92,0.12)] transition-shadow focus-within:border-gilt-300 focus-within:shadow-[0_0_50px_rgba(201,164,92,0.25)]"
@@ -51,7 +69,7 @@ export default function Curator() {
           onChange={(e) => setInput(e.target.value)}
           maxLength={800}
           autoComplete="off"
-          placeholder="Ask anything, or say what to show you…"
+          placeholder={chat.reply ? 'Ask a follow-up…' : 'Ask anything, or say what to show you…'}
           className="min-w-0 flex-1 bg-transparent py-4 text-base text-ivory placeholder:text-ivory/40 focus:outline-none md:text-lg"
           disabled={chat.busy}
         />
@@ -63,32 +81,21 @@ export default function Curator() {
           {chat.busy ? '…' : 'Ask'}
         </button>
       </form>
-
-      <div aria-live="polite" className="mt-4 min-h-[2.5rem]">
-        {chat.busy ? (
-          <p className="animate-pulse font-display text-lg italic text-ivory/50">The curator is considering “{chat.question}”…</p>
-        ) : chat.reply ? (
-          <div>
-            {chat.question && <p className="text-xs uppercase tracking-[0.18em] text-ivory/40">You asked: {chat.question}</p>}
-            <p className="mt-1 font-display text-lg leading-snug text-ivory md:text-xl">{chat.reply}</p>
-            <CuratorOptions options={chat.options} />
-          </div>
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s) => (
-              <li key={s}>
-                <button
-                  type="button"
-                  onClick={() => ask(s)}
-                  className="border border-ivory/20 px-3 py-1.5 text-sm text-ivory/75 transition-colors hover:border-gilt-400/60 hover:text-gilt-200"
-                >
-                  {s}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {!chat.busy && !chat.reply && (
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {SUGGESTIONS.map((s) => (
+            <li key={s}>
+              <button
+                type="button"
+                onClick={() => ask(s)}
+                className="border border-ivory/20 px-3 py-1.5 text-sm text-ivory/75 transition-colors hover:border-gilt-400/60 hover:text-gilt-200"
+              >
+                {s}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {tour.stations && (
         <p className="mt-3 flex flex-wrap items-baseline gap-x-3 text-xs uppercase tracking-[0.18em] text-ivory/50">
