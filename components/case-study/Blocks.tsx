@@ -78,7 +78,7 @@ export function BlockView({ block, compact = false }: { block: Block; compact?: 
       return (
         <ol className={`grid gap-px border border-ivory/10 bg-ivory/10 ${compact ? '' : 'md:grid-cols-2'}`}>
           {block.items.map((item, i) => (
-            <li key={i} className={`bg-ink ${compact ? 'p-4' : 'p-6'}`}>
+            <li key={i} className={`bg-ink ${compact ? 'p-4' : 'p-6 md:[&:last-child:nth-child(odd)]:col-span-2'}`}>
               <p className="font-display text-sm italic text-gilt-300">{String(i + 1).padStart(2, '0')}</p>
               <h4 className={`mt-1 font-display leading-tight text-ivory ${compact ? 'text-lg' : 'text-xl'}`}>{item.title}</h4>
               <p className="mt-2 text-sm leading-relaxed text-ivory/70">

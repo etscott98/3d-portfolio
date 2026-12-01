@@ -125,7 +125,7 @@ export const projectData: Record<string, Project> = {
 
   flologic: {
     title: 'FloLogic Mobile App Redesign',
-    subtitle: 'From one valve to an entire ecosystem: clarity for homeowners, power for property managers',
+    subtitle: 'From one valve to a whole ecosystem: clarity for homeowners, power for property managers',
     client: 'FloLogic',
     year: '2024',
     role: 'Lead UI/UX Designer',
@@ -134,7 +134,7 @@ export const projectData: Record<string, Project> = {
     tools: ['Figma', 'Miro', 'Prototyping', 'User Research'],
     cover: { src: `${IMG}/flologic/image of all new pages.png`, alt: 'The redesigned FloLogic app screens', frame: 'stage' },
     summary:
-      'FloLogic grew from a single smart water valve into a whole ecosystem of gateways, valves and sensors, and its app could not keep up. Erin rebuilt it around where devices are rather than what they are, built the design system behind it, and ran the beta that proved it.',
+      'FloLogic grew from one smart water valve into a whole ecosystem of gateways, valves and sensors, and its app couldn’t keep up. I rebuilt it around the home instead of the hardware, built the design system behind it, and ran the beta that proved it.',
     impacts: [
       { value: '↓ 50%', label: 'Taps to reach valve controls' },
       { value: '↓ 25%', label: 'Support calls in the beta cohort' },
@@ -144,36 +144,30 @@ export const projectData: Record<string, Project> = {
       {
         id: 'problem',
         title: 'One valve became an ecosystem',
-        summary: 'Why the original, single-device app broke down once gateways, mesh valves and sensors arrived.',
+        summary: 'Why the single-device app broke once gateways, mesh valves and sensors arrived.',
         blocks: [
           {
             kind: 'lead',
-            text: 'The original app was elegantly simple because it only had to handle one thing: a single valve on the home’s main water line. The new product line changed that.',
+            text: 'The original app was simple because it only had to control one valve. Then FloLogic launched a Gateway that runs a whole network of valves and sensors, and the app had no way to show it.',
           },
           {
             kind: 'compare',
-            before: { label: 'Legacy', title: 'Simple and direct', text: 'One standalone valve, connected straight to Wi-Fi, controlling the main shutoff.' },
-            after: {
-              label: 'New ecosystem',
-              title: 'Modular and nested',
-              text: 'A Gateway hub on the router, managing Thread-connected valves, environmental sensors and dry-contact triggers beneath it.',
-            },
+            before: { label: 'Legacy', title: 'One valve', text: 'A single Wi-Fi valve on the home’s main water line.' },
+            after: { label: 'New ecosystem', title: 'A network', text: 'A Gateway on the router, with valves, sensors and triggers connected beneath it.' },
           },
           { kind: 'figure', figure: { src: `${IMG}/flologic/screenshots of old app.avif`, alt: 'Screens from the original FloLogic app', caption: 'The original app: built for one device, one level deep.', frame: 'photo' } },
           {
             kind: 'list',
             items: [
-              { term: 'No device hierarchy.', text: 'Nothing could show that valves and sensors belong to a Gateway.' },
-              { term: 'Everything assumed direct control.', text: 'There was no model for monitoring-only devices like Gateways or extenders.' },
-              { term: 'Invisible dependencies.', text: 'Users couldn’t see why one device affected another on the mesh network.' },
-              { term: 'Inconsistent alerts.', text: 'Each device type needed its own status and notification patterns.' },
-              { term: 'Settings sprawl.', text: 'Every new device type added another branch of settings logic.' },
+              { term: 'No hierarchy.', text: 'Nothing showed which devices belonged to which Gateway.' },
+              { term: 'Built for control only.', text: 'Every screen assumed you were operating a valve, not monitoring a sensor.' },
+              { term: 'Settings sprawl.', text: 'Each new device type added another branch of settings.' },
             ],
           },
           {
             kind: 'callout',
             title: 'The first attempt',
-            text: 'Our first instinct was to make legacy Wi-Fi valves and new Gateway valves look identical, assuming users would read them as the same thing. It failed in beta testing.',
+            text: 'We first made old and new valves look identical, assuming consistency would help. In beta it did the opposite: it hid how the system actually worked.',
           },
           {
             kind: 'annotated',
@@ -183,7 +177,7 @@ export const projectData: Record<string, Project> = {
                 src: `${IMG}/flologic/parts/first-take.webp`,
                 alt: 'First attempt at the new interface: a Lab Gateway with a G-Connect valve and sensors nested under it, and a legacy Lab Unit below',
                 label: 'The first take',
-                notes: ['New-generation devices nest under their Gateway to show the hierarchy.', 'The legacy unit sits below, styled to look the same.'],
+                notes: ['New-generation devices nest under their Gateway.', 'The legacy unit sits below, styled to look the same.'],
               },
             ],
             caption: 'The first take: visual consistency that hid the real structure.',
@@ -193,27 +187,16 @@ export const projectData: Record<string, Project> = {
       {
         id: 'research',
         title: 'What research revealed',
-        summary: 'Four findings from research and beta testing: linear navigation, novelty, recall burden and missing help.',
+        summary: 'Four findings from research and beta testing that reshaped the app’s structure.',
         blocks: [
+          { kind: 'lead', text: 'Testing showed the problem wasn’t how the app looked. It was how it was organised.' },
           {
             kind: 'cards',
             items: [
-              {
-                title: 'Linear navigation',
-                text: 'Every piece of information sat at the end of a long, one-way path. With more device types coming, cross-referencing would become nearly impossible (Miller’s Law).',
-              },
-              {
-                title: 'Overly novel',
-                text: 'FloLogic’s own language and patterns made the app feel unfamiliar. Leaning on established conventions (Jakob’s Law) would help people feel grounded.',
-              },
-              {
-                title: 'Recall over recognition',
-                text: 'Notifications were buried inside individual device settings. With high-volume sensors on the way, a central history was essential.',
-              },
-              {
-                title: 'No help when things go wrong',
-                text: 'The app offered almost nothing for preventing or recovering from errors, so the support team fielded a flood of troubleshooting calls.',
-              },
+              { title: 'One-way navigation', text: 'Every detail sat at the end of a long path, and each new device type would make it longer.' },
+              { title: 'Too unfamiliar', text: 'FloLogic’s own terms and patterns left people lost. Familiar conventions would ground them.' },
+              { title: 'No shared history', text: 'Alerts were buried in each device’s settings. High-volume sensors needed one feed.' },
+              { title: 'No help when things go wrong', text: 'With no troubleshooting in the app, every problem became a support call.' },
             ],
           },
           { kind: 'figure', figure: { src: `${IMG}/flologic/flologic wireframes.jpg`, alt: 'Hand-drawn wireframes for the new app structure', caption: 'Early wireframes exploring the tab bar, device tree and settings.', frame: 'paper', crop: true } },
@@ -222,16 +205,13 @@ export const projectData: Record<string, Project> = {
       {
         id: 'solution',
         title: 'A location-centric redesign',
-        summary: 'The breakthrough of organising devices by place, a new tab bar and central history, and Apple-inspired settings.',
+        summary: 'The key shift to organising devices by home, plus a tab bar, a central history and clearer settings.',
         blocks: [
-          {
-            kind: 'lead',
-            text: 'The breakthrough was a change of mental model: stop describing hardware, and start describing a home.',
-          },
+          { kind: 'lead', text: 'The breakthrough was a change of mental model: stop describing hardware, and describe a home.' },
           {
             kind: 'compare',
-            before: { label: 'Device-type framing', title: 'Technical and abstract', text: '“You have a GConnect valve, a legacy valve, a Gateway, and sensors…”' },
-            after: { label: 'Location framing', title: 'Spatial and familiar', text: '“This is your house. These are the devices protecting it.”' },
+            before: { label: 'Device framing', title: 'Technical', text: '“You have a G-Connect valve, a legacy valve, a Gateway and sensors…”' },
+            after: { label: 'Location framing', title: 'Familiar', text: '“This is your house. These are the devices protecting it.”' },
           },
           {
             kind: 'annotated',
@@ -241,13 +221,13 @@ export const projectData: Record<string, Project> = {
                 src: `${IMG}/flologic/parts/devices-old.webp`,
                 alt: 'The original app: a top menu and a flat list of devices',
                 label: 'Device-centric',
-                notes: ['An unconventional top menu, only on this page.', 'Legacy devices listed one per line.'],
+                notes: ['An unusual top menu, only on this page.', 'Devices listed one per line.'],
               },
               {
                 src: `${IMG}/flologic/parts/devices-new.webp`,
                 alt: 'The redesign: devices grouped inside a card for each address',
                 label: 'Location-centric',
-                notes: ['Every device sits inside a location card with the home’s address.'],
+                notes: ['Every device sits inside a card for its home.'],
               },
             ],
             caption: 'From a list of hardware to a map of the home.',
@@ -255,18 +235,9 @@ export const projectData: Record<string, Project> = {
           {
             kind: 'cards',
             items: [
-              {
-                title: 'A central tab bar',
-                text: 'Account, sharing and support used to be scattered dead ends. They became a device tree, a single scannable history of events across every device, and a profile page for account, notifications and help.',
-              },
-              {
-                title: 'Settings that read like a system',
-                text: 'Inspired by the Apple look FloLogic admires: like settings grouped together, the device tree’s structure carried into valve settings, and small info icons that explain FloLogic’s own terminology.',
-              },
-              {
-                title: 'Help where it’s needed',
-                text: 'Inline troubleshooting and contextual help, so people can solve most issues without calling support.',
-              },
+              { title: 'A tab bar', text: 'Scattered menus became three tabs: the device tree, one history across every device, and a profile for account and help.' },
+              { title: 'Settings that read like a system', text: 'Grouped like iOS settings, mirroring the device tree, with info icons that explain FloLogic’s terms.' },
+              { title: 'Help in context', text: 'Troubleshooting built into the app, so most issues get solved without a call.' },
             ],
           },
           {
@@ -274,7 +245,7 @@ export const projectData: Record<string, Project> = {
             screen: 'panel',
             items: [
               { src: `${IMG}/flologic/parts/nav-old.webp`, alt: 'The old top menu with Account, Sharing and Support', label: 'Old navigation', notes: ['Only available on one page.'] },
-              { src: `${IMG}/flologic/parts/nav-new.webp`, alt: 'The new bottom tab bar with devices, history and profile', label: 'New navigation', notes: ['A bottom bar, reachable throughout the app.'] },
+              { src: `${IMG}/flologic/parts/nav-new.webp`, alt: 'The new bottom tab bar with devices, history and profile', label: 'New navigation', notes: ['Always within reach.'] },
             ],
             caption: 'Old menu and new tab bar.',
           },
@@ -292,28 +263,25 @@ export const projectData: Record<string, Project> = {
       {
         id: 'role',
         title: 'Beyond the screens',
-        summary: 'The design system, the 20-person beta program, stakeholder reviews and cross-team management Erin ran.',
+        summary: 'The design system, the 20-person beta and the project leadership behind the redesign.',
         blocks: [
+          { kind: 'lead', text: 'The screens were half the job. The other half was making the design easy to build and proving it worked.' },
           {
             kind: 'cards',
             items: [
               {
-                title: 'A design system and brand guidelines',
-                text: 'Primitive and semantic tokens for colour, type, spacing, radius and opacity; a starter component library (valve cards, alert chips, status pills); Figma-to-Storybook handoff docs; and, with another designer, FloLogic’s first brand guidelines.',
-                result: 'Handoff became plug-and-play: engineers reached for primary-600 instead of “any blue.”',
+                title: 'A design system',
+                text: 'Tokens for colour, type and spacing, a starter component library and handoff docs, plus FloLogic’s first brand guidelines with another designer.',
+                result: 'Engineers stopped guessing: implementation got about 30% faster.',
               },
               {
                 title: 'A 20-person beta',
-                text: 'Plumbers, retirees and property managers, with weekly surveys, guided walkthroughs and screen recordings. Every friction point was logged and tagged by severity, high-impact fixes went straight to the sprint, and testers heard back when their issue was fixed.',
-                result: 'Real houses, real leaks: early truths that saved months of rework.',
-              },
-              {
-                title: 'Stakeholder reviews',
-                text: 'Live prototype walkthroughs with the CEO, hardware lead and support manager, who were invited to break it. Every question went into a decision log, which kept scope creep in check.',
+                text: 'Plumbers, retirees and property managers, with weekly surveys and screen recordings. Issues were ranked by severity and the worst went straight into the sprint.',
+                result: 'Real homes, real leaks: problems caught before launch.',
               },
               {
                 title: 'Running the project',
-                text: 'Daily stand-ups with developers, weekly syncs with support, demos for leadership, and a public timeline for design freeze, handoff, QA and TestFlight. Shipped to TestFlight every Friday.',
+                text: 'Daily stand-ups with developers, weekly syncs with support, walkthroughs where leadership was invited to break the prototype, and a TestFlight build every Friday.',
               },
             ],
           },
@@ -322,30 +290,30 @@ export const projectData: Record<string, Project> = {
       {
         id: 'outcome',
         title: 'Outcome',
-        summary: 'Results: half the taps to valve controls, a quarter fewer support calls, faster implementation; now rolling out.',
+        summary: 'Half the taps to valve controls, a quarter fewer support calls, faster builds; now rolling out.',
         blocks: [
-          { kind: 'stats', items: [
-            { value: '↓ 50%', label: 'Taps to reach valve controls' },
-            { value: '↓ 25%', label: 'Support calls within the beta cohort' },
-            { value: '30%', label: 'Faster implementation, per the dev team' },
-          ] },
           {
-            kind: 'p',
-            text: 'The new device hierarchy is live in production, and the rest of the redesign is rolling out in stages as engineering implements it, evolving with each firmware release and round of beta feedback.',
+            kind: 'stats',
+            items: [
+              { value: '↓ 50%', label: 'Taps to reach valve controls' },
+              { value: '↓ 25%', label: 'Support calls within the beta cohort' },
+              { value: '30%', label: 'Faster implementation, per the dev team' },
+            ],
           },
+          { kind: 'p', text: 'The new device hierarchy is live, and the rest of the redesign is rolling out in stages alongside firmware releases.' },
         ],
       },
       {
         id: 'lessons',
         title: 'Lessons',
-        summary: 'What Erin would do differently: lower-fidelity prototypes, a decision log from day one, a versioned design system.',
+        summary: 'What I’d do differently: rougher prototypes sooner, a decision log, a versioned design system.',
         blocks: [
           {
             kind: 'list',
             items: [
-              { term: 'Prototype at lower fidelity.', text: 'With a design system in place, quick low-fidelity concepts communicate an idea without investing in polish that might be thrown away.' },
-              { term: 'Keep a decision log.', text: 'One running record of what was decided and why prevents repeat debates and speeds up approvals.' },
-              { term: 'Version the design system.', text: 'Tagging releases (v1.0, v1.1) tells developers which tokens to use and prevents mystery overrides.' },
+              { term: 'Prototype rougher, sooner.', text: 'Low-fidelity concepts test an idea without polishing work that may be thrown away.' },
+              { term: 'Log decisions from day one.', text: 'One record of what was decided and why ends repeat debates.' },
+              { term: 'Version the design system.', text: 'Tagged releases tell developers exactly which tokens to use.' },
             ],
           },
         ],
@@ -363,7 +331,7 @@ export const projectData: Record<string, Project> = {
     tools: ['Figma', 'MAUI / Telerik', 'User Testing', 'Design Systems'],
     cover: { src: `${IMG}/user dashboard/thumbnail.png`, alt: 'The FloLogic property dashboard', frame: 'photo' },
     summary:
-      'When FloLogic moved into commercial properties, sales needed a dashboard to demo, fast. Erin designed it from scratch around properties rather than devices, so property managers understood their whole system at a glance.',
+      'When FloLogic moved into commercial properties, sales needed a dashboard to demo, fast. I designed it from scratch around properties instead of devices, so managers could understand their whole system at a glance.',
     impacts: [
       { value: '88%', label: 'More system visibility for property managers' },
       { value: '↓ 70%', label: 'Confusion about device grouping' },
@@ -373,28 +341,22 @@ export const projectData: Record<string, Project> = {
       {
         id: 'problem',
         title: '“We just need something to show”',
-        summary: 'The brief: a fast MVP for B2B demos, with no prior dashboard and an existing design that confused new users.',
+        summary: 'The brief: a fast MVP for B2B demos, and an early design that confused new users.',
         blocks: [
           {
             kind: 'lead',
-            text: 'New B2B partnerships were forming and sales needed a working dashboard to demo: one that showed devices across many properties without overwhelming anyone.',
+            text: 'B2B partnerships were forming, and sales needed a dashboard to show prospects: devices across many properties, without overwhelming anyone.',
           },
           {
             kind: 'list',
             items: [
-              { text: 'No web dashboard existed before.' },
-              { text: 'MVP scope, on a tight timeline.' },
-              { text: 'Little backend flexibility (MAUI with Telerik components).' },
-              { text: 'It had to work for large B2B clients and individual property managers alike.' },
-              { text: 'The data was device-heavy but context-light.' },
+              { text: 'No web dashboard existed yet, and the timeline was tight.' },
+              { text: 'The front end was limited to MAUI with Telerik components.' },
+              { text: 'It had to work for large clients and single property managers alike.' },
             ],
           },
-          {
-            kind: 'quote',
-            text: '“Why are the PinPoints separated out?” “Where is my Wi-Fi Connect?”',
-            by: 'Beta users and stakeholders on the early design',
-          },
-          { kind: 'p', text: 'The existing design worked for internal testers who already knew the system. New users hit a wall finding even basic device information.' },
+          { kind: 'quote', text: '“Why are the PinPoints separated out?” “Where is my Wi-Fi Connect?”', by: 'Beta users on the early design' },
+          { kind: 'p', text: 'The early internal design made sense to testers who knew the system. New users couldn’t find basic device information.' },
           {
             kind: 'gallery',
             figures: [
@@ -409,18 +371,19 @@ export const projectData: Record<string, Project> = {
       {
         id: 'solution',
         title: 'Organised by property',
-        summary: 'A property-level hierarchy, dedicated information sections, and clearer grouping and customisation.',
+        summary: 'A property-level hierarchy, a clear place for each kind of information, and simpler grouping.',
         blocks: [
+          { kind: 'lead', text: 'I reorganised everything around the property: the thing a manager actually thinks about.' },
           {
             kind: 'p',
-            text: 'As the sole designer, Erin built the dashboard from scratch, carrying over the direction of the mobile app she had designed and extending FloLogic’s new design system.',
+            text: 'As the sole designer, I carried over the mobile app’s structure and extended its design system, so the two products feel like one.',
           },
           {
             kind: 'cards',
             items: [
-              { title: 'A property-level hierarchy', text: 'Gateways, valves and sensors grouped under the property they protect.' },
-              { title: 'Dedicated information sections', text: 'Confusing slide-outs replaced by clear, designated places for each kind of information.' },
-              { title: 'Clear grouping and customisation', text: 'Logical device groups and a more intuitive way to tailor the dashboard.' },
+              { title: 'Property first', text: 'Gateways, valves and sensors grouped under the property they protect.' },
+              { title: 'A place for everything', text: 'Each kind of information gets its own section instead of a slide-out panel.' },
+              { title: 'Simple grouping', text: 'Logical device groups and an easier way to tailor the view.' },
             ],
           },
           {
@@ -430,19 +393,23 @@ export const projectData: Record<string, Project> = {
               { src: `${IMG}/user dashboard/new design 2.png`, alt: 'New dashboard showing device grouping', frame: 'window' },
             ],
           },
-          { kind: 'figure', figure: { src: `${IMG}/user dashboard/thumbnail.png`, alt: 'The final dashboard MVP', caption: 'The shipped MVP: clear, purposeful, and ready for B2B demos.', frame: 'photo' } },
+          { kind: 'figure', figure: { src: `${IMG}/user dashboard/thumbnail.png`, alt: 'The final dashboard MVP', caption: 'The shipped MVP, ready for B2B demos.', frame: 'photo' } },
         ],
       },
       {
         id: 'outcome',
         title: 'Outcome',
-        summary: 'Results: far better system visibility, much less grouping confusion, and prospects who understood it immediately.',
+        summary: 'Far better system visibility, much less grouping confusion, and prospects who got it immediately.',
         blocks: [
-          { kind: 'stats', items: [
-            { value: '88%', label: 'More system visibility for property managers' },
-            { value: '↓ 70%', label: 'Confusion about device grouping' },
-            { value: '>3×', label: 'Faster onboarding in demos' },
-          ] },
+          {
+            kind: 'stats',
+            items: [
+              { value: '88%', label: 'More system visibility for property managers' },
+              { value: '↓ 70%', label: 'Confusion about device grouping' },
+              { value: '>3×', label: 'Faster onboarding in demos' },
+            ],
+          },
+          { kind: 'p', text: 'Prospects understood their system in demos without a walkthrough, which was exactly what sales needed.' },
         ],
       },
     ],
@@ -459,7 +426,7 @@ export const projectData: Record<string, Project> = {
     tools: ['Blazor', 'Telerik', 'User Testing', 'Naturalistic Observation'],
     cover: { src: `${IMG}/admintool/Main Card Photo mockup.png`, alt: 'The redesigned AdminTool', frame: 'photo' },
     summary:
-      'FloLogic’s support team juggled five programs per call and pinged engineering ten times a day. Erin observed how they really worked, then redesigned AdminTool around locations, with AI ticket parsing and automated warranty checks, so both teams could work in one place.',
+      'FloLogic’s support agents juggled five programs per call and pinged engineering ten times a day. I watched how they really worked, then rebuilt AdminTool around locations, with AI ticket parsing and automatic warranty checks, so both teams could work in one place.',
     impacts: [
       { value: '~10', label: 'Daily interruptions to engineering eliminated' },
       { value: '5 → 1', label: 'Programs per support call' },
@@ -469,51 +436,51 @@ export const projectData: Record<string, Project> = {
       {
         id: 'problem',
         title: 'Five windows per phone call',
-        summary: 'The starting point: scattered tools, a lossy handoff to engineering, ambiguous returns protocols.',
+        summary: 'The starting point: scattered tools, a lossy handoff to engineering, and unclear returns rules.',
         blocks: [
           {
             kind: 'lead',
-            text: 'Customer service relied on engineering for daily troubleshooting, reaching out more than ten times a day. Agents kept at least five programs open to handle a single call.',
+            text: 'Support agents kept five programs open to handle a single call, and escalated to engineering more than ten times a day.',
           },
           {
             kind: 'list',
             items: [
-              { term: 'Scattered tools.', text: 'Freshdesk, Shopify, Teams, the admin dashboard and a historic WooCommerce reference, all at once.' },
-              { term: 'A lossy handoff.', text: 'Escalations were long Freshdesk threads pasted into chat, which engineers had to read in full to find what mattered.' },
-              { term: 'Ambiguous protocols.', text: 'Returns, lost devices and restocks were “up for interpretation,” causing inconsistent data and repeat escalations.' },
+              { term: 'Scattered tools.', text: 'Freshdesk, Shopify, Teams, the admin dashboard and an old WooCommerce store, all at once.' },
+              { term: 'A lossy handoff.', text: 'Escalations were long ticket threads pasted into chat for engineers to dig through.' },
+              { term: 'Unclear rules.', text: 'Returns and replacements were open to interpretation, so the data was inconsistent.' },
             ],
           },
-          { kind: 'stats', items: [
-            { value: '~1 hr', label: 'Per ticket for support, plus ~1 hr for engineering on returns' },
-            { value: '~10', label: 'Pings to engineering every day' },
-          ] },
-          { kind: 'figure', figure: { src: `${IMG}/admintool/Old AdminTool Design.png`, alt: 'The original AdminTool interface', caption: 'The original tool: fragmented and organised by device ID.', frame: 'window' } },
+          {
+            kind: 'stats',
+            items: [
+              { value: '~1 hr', label: 'Per returns ticket for support, and another for engineering' },
+              { value: '~10', label: 'Pings to engineering every day' },
+            ],
+          },
+          { kind: 'figure', figure: { src: `${IMG}/admintool/Old AdminTool Design.png`, alt: 'The original AdminTool interface', caption: 'The original tool, organised by device ID.', frame: 'window' } },
         ],
       },
       {
         id: 'research',
         title: 'Watching the work',
-        summary: 'Naturalistic observation, heatmaps and ticket analysis, and the three insights they produced.',
+        summary: 'Sitting in on support calls, heatmaps and ticket analysis, and the three insights they produced.',
         blocks: [
-          {
-            kind: 'p',
-            text: 'Erin led the project over three months in Q4 2024 with two engineers, starting by understanding *why* the workflows were fragmented.',
-          },
+          { kind: 'lead', text: 'Before designing anything, I watched how support actually worked. I led the project over three months with two engineers.' },
           {
             kind: 'list',
             items: [
-              { term: 'Naturalistic observation.', text: 'Silently sitting in on live support calls to see genuine behaviour and the workarounds people had invented.' },
-              { term: 'Usability tests and heatmaps.', text: 'Finding which features mattered and which were never used.' },
-              { term: 'Ticket analysis.', text: 'Reviewing Freshdesk ticket types and frequency to find the most common, most expensive problems.' },
+              { term: 'Sat in on live calls', text: 'to see real behaviour and the workarounds agents had invented.' },
+              { term: 'Ran usability tests and heatmaps', text: 'to find which features mattered and which were never touched.' },
+              { term: 'Reviewed support tickets', text: 'to find the most common and most expensive problems.' },
             ],
           },
           { kind: 'figure', figure: { src: `${IMG}/admintool/hotspots -admintoool.png`, alt: 'Heatmap of AdminTool usage', caption: 'Heatmaps showed what was critical and what was ignored.', frame: 'window' } },
           {
             kind: 'cards',
             items: [
-              { title: 'Support thinks in locations', text: 'Agents ask “who is this customer?” and “where is this system?”, but the tool was organised by device ID.' },
-              { title: 'The five-window problem', text: 'Constant context switching between tools added real time to every ticket.' },
-              { title: 'Lost in translation', text: 'Engineering didn’t need the whole conversation, just the problem, the device and the steps already tried.' },
+              { title: 'Support thinks in locations', text: 'Agents ask “who is this customer?” and “where is their system?”, but the tool was organised by device ID.' },
+              { title: 'Switching costs time', text: 'Jumping between five tools added time to every ticket.' },
+              { title: 'Engineers need the facts', text: 'Not the whole conversation: just the problem, the device and what had already been tried.' },
             ],
           },
         ],
@@ -521,51 +488,51 @@ export const projectData: Record<string, Project> = {
       {
         id: 'solution',
         title: 'One tool, four changes',
-        summary: 'A location-based layout, AI ticket parsing from Freshdesk, automated warranty checks, and integrated orders and returns.',
+        summary: 'A location-based layout, AI ticket parsing, automatic warranty checks, and built-in orders and returns.',
         blocks: [
+          { kind: 'lead', text: 'Four changes put everything support needs in one place, organised the way agents already think.' },
           {
             kind: 'cards',
             items: [
               {
-                title: 'A location-based layout',
-                text: 'The issue view was rebuilt around the customer’s address, with live-call essentials first and a multi-column view for system details, ticket history and warranty side by side.',
-                result: 'Matched how support already troubleshoots, cutting time to diagnosis on live calls.',
+                title: 'Organised by location',
+                text: 'Each issue opens on the customer’s address, with live-call essentials first and system details, ticket history and warranty side by side.',
+                result: 'Faster diagnosis on live calls.',
               },
               {
-                title: 'AI-powered Freshdesk integration',
-                text: 'Ticket data flows straight into AdminTool, and an AI parser extracts and organises the key facts whenever an issue is escalated.',
-                result: 'No more manual copying: engineers get structured context immediately.',
+                title: 'AI ticket parsing',
+                text: 'Freshdesk tickets flow straight in, and AI pulls out the key facts whenever an issue is escalated.',
+                result: 'Engineers get structured context instead of a chat thread.',
               },
               {
-                title: 'Automated warranty decisions',
-                text: 'The tool checks replacement history, purchase data and customer type (homeowner or plumber) to apply the right warranty terms instantly.',
-                result: 'Consistent, transparent decisions in place of interpretation.',
+                title: 'Automatic warranty checks',
+                text: 'Replacement history, purchase data and customer type set the right warranty terms instantly.',
+                result: 'Consistent decisions in place of guesswork.',
               },
               {
                 title: 'Orders and returns, built in',
-                text: 'Order lookup across WooCommerce and Shopify, plus a guided returns request that fills in device, customer and warranty details automatically.',
-                result: 'About two hours saved per returns ticket across both teams.',
+                text: 'Order lookup across both stores, and a returns form that fills itself in.',
+                result: 'About two hours saved per returns ticket.',
               },
             ],
           },
-          {
-            kind: 'callout',
-            title: 'A constraint',
-            text: 'Freshdesk couldn’t be cut out of the flow entirely, but once a ticket reaches AdminTool, support can stay there.',
-          },
+          { kind: 'callout', title: 'A constraint', text: 'Freshdesk couldn’t be removed entirely, but once a ticket reaches AdminTool, support can stay there.' },
         ],
       },
       {
         id: 'outcome',
         title: 'Outcome',
-        summary: 'Results: ten daily interruptions gone, five programs down to one, about two hours saved per returns ticket.',
+        summary: 'Ten daily interruptions gone, five programs down to one, about two hours saved per returns ticket.',
         blocks: [
-          { kind: 'stats', items: [
-            { value: '~10', label: 'Daily interruptions to engineering eliminated' },
-            { value: '5 → 1', label: 'Programs per support call' },
-            { value: '~2 hrs', label: 'Saved per returns ticket' },
-          ] },
-          { kind: 'p', text: 'Automated warranty checks and a guided returns flow also replaced ambiguous protocols, making the data consistent across both teams.' },
+          {
+            kind: 'stats',
+            items: [
+              { value: '~10', label: 'Daily interruptions to engineering eliminated' },
+              { value: '5 → 1', label: 'Programs per support call' },
+              { value: '~2 hrs', label: 'Saved per returns ticket' },
+            ],
+          },
+          { kind: 'p', text: 'Support and engineering now work from the same data, and returns follow one clear set of rules.' },
         ],
       },
     ],
@@ -582,7 +549,7 @@ export const projectData: Record<string, Project> = {
     tools: ['Illustrator', 'Rive', 'Prototyping'],
     cover: { src: `${IMG}/circadia/in-hand.avif`, alt: 'Circadia running on a phone', frame: 'photo' },
     summary:
-      'Circadia began as a dream journal and became a nightly ritual. As sole designer, Erin built its identity, design system and every flow, and turned onboarding from a form into the first step of the ritual, reaching 100% completion in beta.',
+      'Circadia began as a dream journal and became a nightly wind-down ritual. As the sole designer, I built its identity, design system and every flow, and turned onboarding from a form into the first step of the ritual: 100% completion in beta.',
     impacts: [
       { value: '100%', label: 'Onboarding completion in beta' },
       { value: '40+', label: 'Design tokens across every flow' },
@@ -592,49 +559,33 @@ export const projectData: Record<string, Project> = {
       {
         id: 'overview',
         title: 'From dream journal to ritual',
-        summary: 'How a simple dream journal became an immersive pre-sleep ritual, and the core design question.',
+        summary: 'How a simple dream journal grew into a pre-sleep ritual, and the question at its heart.',
         blocks: [
-          {
-            kind: 'lead',
-            text: 'Circadia started with a simple premise: a digital dream journal. The vision grew into something else: a pre-sleep ritual to help people disconnect, wind down and set their intentions.',
-          },
+          { kind: 'lead', text: 'Circadia started as a digital dream journal and grew into something bigger: a ritual to help people disconnect and wind down before sleep.' },
           {
             kind: 'compare',
-            before: { label: 'Original concept', title: 'A dream journal', text: 'A simple, functional place to record what happened at night.' },
-            after: { label: 'Realised vision', title: 'A nightly ritual', text: 'An immersive experience that makes bedtime feel sacred, not transactional.' },
+            before: { label: 'Original concept', title: 'A dream journal', text: 'A simple place to record what happened at night.' },
+            after: { label: 'Realised vision', title: 'A nightly ritual', text: 'An experience that makes bedtime feel calm and intentional.' },
           },
           {
             kind: 'callout',
             title: 'The core question',
-            text: 'How do you design an app that helps people disconnect from their digital lives? The answer had to respect the quiet space between waking and sleeping: using technology to escape technology.',
+            text: 'How do you design an app that helps people put their phones down? It had to respect the quiet space between waking and sleeping.',
           },
         ],
       },
       {
         id: 'role',
         title: 'Sole designer',
-        summary: 'Erin owned the identity, a 40-token design system, every user flow, and 15+ custom animations.',
+        summary: 'The identity, a 40-token design system, every flow and 15+ custom animations.',
         blocks: [
+          { kind: 'lead', text: 'I owned the design end to end, part-time alongside a full-time role.' },
           {
             kind: 'cards',
             items: [
-              {
-                title: 'Identity and design system',
-                text: 'The whole visual system, built from the ground up in Illustrator, with a 40+ token design system so a small team could ship something polished, fast and consistently.',
-              },
-              {
-                title: 'Every flow',
-                text: 'Onboarding, manifestation guides and “unconscious tests,” with familiar UI patterns replaced by calmer, more fluid interactions.',
-                result: 'A meditative onboarding with no login screens and 100% completion in beta.',
-              },
-              {
-                title: 'Animation as interface',
-                text: 'Over 15 custom Rive animations: transitions and micro-interactions that guide without demanding attention.',
-              },
-              {
-                title: 'UX strategy',
-                text: 'Through fast-moving requirements, Erin argued for a trust-building approach over data collection, which reshaped onboarding entirely.',
-              },
+              { title: 'Identity and design system', text: 'A visual identity built in Illustrator, and 40+ design tokens so a small team could ship polished work fast.' },
+              { title: 'Every flow', text: 'Onboarding, manifestation guides and “unconscious tests,” with calmer, more fluid patterns than standard app UI.' },
+              { title: 'Animation as interface', text: '15+ custom Rive animations: transitions that guide without demanding attention.' },
             ],
           },
           { kind: 'figure', figure: { src: `${IMG}/circadia/design-system.webp`, alt: 'Circadia typography and colour tokens', caption: 'Type and colour tokens from the design system.', frame: 'stage' } },
@@ -643,8 +594,9 @@ export const projectData: Record<string, Project> = {
       {
         id: 'process',
         title: 'Mapping the night',
-        summary: 'User flows for onboarding, manifestation guides and tests, and the wireframes that explored them.',
+        summary: 'User flows for onboarding, guides and tests, and the hand-drawn wireframes that explored them.',
         blocks: [
+          { kind: 'p', text: 'I mapped every flow before drawing a screen, then sketched each step by hand.' },
           { kind: 'figure', figure: { src: `${IMG}/circadia/user-flows.webp`, alt: 'User flow maps for Circadia', caption: 'Flows for onboarding, the manifestation guide, the unconscious test and its report.', frame: 'paper', crop: true } },
           { kind: 'figure', figure: { src: `${IMG}/circadia/wireframes.webp`, alt: 'Hand-drawn Circadia wireframes', caption: 'Wireframe sheets exploring each flow.', frame: 'paper', crop: true } },
         ],
@@ -652,18 +604,18 @@ export const projectData: Record<string, Project> = {
       {
         id: 'solution',
         title: 'Onboarding as ritual',
-        summary: 'The breakthrough: onboarding redesigned as the first step of the ritual, carried by calm pacing and animation.',
+        summary: 'The turning point: onboarding redesigned as the first step of the ritual, carried by calm pacing and animation.',
         blocks: [
-          {
-            kind: 'lead',
-            text: 'The pivotal change was onboarding. It began as a typical gateway, “give us your information before you can come in,” which contradicted everything the app stood for.',
-          },
+          { kind: 'lead', text: 'The turning point was onboarding. It started as a typical sign-up form, which went against everything the app stood for.' },
           {
             kind: 'compare',
-            before: { label: 'Transactional gateway', title: 'A barrier', text: '“Give us your data, then you can use the app.” It felt like work.' },
-            after: { label: 'Meditative experience', title: 'An invitation', text: '“Each question draws you in gently, like the start of a meditation.” It builds trust.' },
+            before: { label: 'Before', title: 'A barrier', text: '“Give us your data, then you can come in.” It felt like work.' },
+            after: { label: 'After', title: 'An invitation', text: 'Each question draws you in gently, like the start of a meditation.' },
           },
-          { kind: 'quote', text: 'Onboarding should feel like the beginning of the ritual, not a barrier to it.' },
+          {
+            kind: 'p',
+            text: 'I argued for building trust before asking for data. Onboarding became the first step of the ritual: no login screen, one gentle question at a time, with motion and pacing carrying the mood.',
+          },
           { kind: 'video', src: `${IMG}/circadia/animations.mp4`, caption: 'Custom Rive animations carry the transitions.' },
           {
             kind: 'gallery',
@@ -672,31 +624,35 @@ export const projectData: Record<string, Project> = {
               { src: `${IMG}/circadia/Circadia Mudras.png`, alt: 'Mudra illustrations from Circadia', frame: 'stage' },
             ],
           },
-          { kind: 'quote', text: 'With limited features, the experience had to carry emotional weight: subtle micro-interactions, calm pacing, seamless transitions. Everything needed to feel intentional.', by: 'Erin' },
+          { kind: 'quote', text: 'Onboarding should feel like the beginning of the ritual, not a barrier to it.' },
         ],
       },
       {
         id: 'outcome',
         title: 'Outcome',
-        summary: 'Results: 100% onboarding completion in beta, a 40-token system, 15+ animations.',
+        summary: '100% onboarding completion in beta, a 40-token system and 15+ animations.',
         blocks: [
-          { kind: 'stats', items: [
-            { value: '100%', label: 'Onboarding completion in beta' },
-            { value: '40+', label: 'Design tokens across every flow' },
-            { value: '15+', label: 'Custom Rive animations' },
-          ] },
+          {
+            kind: 'stats',
+            items: [
+              { value: '100%', label: 'Onboarding completion in beta' },
+              { value: '40+', label: 'Design tokens across every flow' },
+              { value: '15+', label: 'Custom Rive animations' },
+            ],
+          },
+          { kind: 'p', text: 'Every beta tester finished onboarding, the step where apps usually lose people.' },
         ],
       },
       {
         id: 'lessons',
         title: 'Lessons',
-        summary: 'More divergent exploration early, AI-accelerated iteration, and the value of one clear vision.',
+        summary: 'Explore wider earlier, iterate with AI, and hold one clear vision.',
         blocks: [
           {
             kind: 'list',
             items: [
-              { term: 'Explore wider, earlier.', text: 'A dedicated phase of divergent thinking before high fidelity could have surfaced even bolder ideas.' },
-              { term: 'Iterate with AI.', text: 'Modern AI tools would have sped up prototyping and testing visual concepts and flows.' },
+              { term: 'Explore wider, earlier.', text: 'A round of divergent ideas before high fidelity could have surfaced bolder directions.' },
+              { term: 'Iterate with AI.', text: 'Today’s AI tools would have sped up prototyping and testing.' },
               { term: 'Hold one clear vision.', text: '“A ritual, not just an app” kept the work coherent through every change of scope.' },
             ],
           },
