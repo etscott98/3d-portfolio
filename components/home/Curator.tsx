@@ -30,7 +30,7 @@ export default function Curator() {
   };
 
   return (
-    <div className="mt-6 border-t border-gilt-400/20 pt-6">
+    <div>
       <p className="roman text-xs text-gilt-300">The curator</p>
       <h2 className="mt-1 font-display text-2xl leading-tight text-ivory md:text-3xl">What would you like to see?</h2>
 

@@ -15,6 +15,7 @@ export default function Station({
   height = 'h-[340vh]',
   width = 'md',
   dock = 'middle',
+  eyebrow = true,
 }: {
   id: string;
   /** Optional #anchor for navigation links. */
@@ -25,6 +26,8 @@ export default function Station({
   width?: 'md' | 'lg' | 'xl' | 'wide';
   /** 'bottom' keeps the centre of the screen clear for the scene. */
   dock?: 'middle' | 'bottom';
+  /** Show the room's numeral and name above the plaque. */
+  eyebrow?: boolean;
 }) {
   const index = stations.findIndex((s) => s.id === id);
   if (index < 0) throw new Error(`Unknown station: ${id}`);
@@ -50,9 +53,11 @@ export default function Station({
               { md: 'max-w-xl', lg: 'max-w-xl', xl: 'max-w-2xl', wide: 'max-w-5xl' }[width]
             }`}
           >
-            <p className="roman mb-3 text-xs text-gilt-300/80 md:mb-4">
-              {station.room.numeral} · {station.room.name}
-            </p>
+            {eyebrow && (
+              <p className="roman mb-3 text-xs text-gilt-300/80 md:mb-4">
+                {station.room.numeral} · {station.room.name}
+              </p>
+            )}
             {children}
           </div>
         </div>
