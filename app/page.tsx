@@ -88,18 +88,15 @@ export default function Home() {
         </Station>
 
         <Station id="about" anchor="about">
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-6">
             {/* A cameo, like a portrait miniature: oval, with a fine gilt rim. */}
-            <div className="relative h-24 w-[4.75rem] shrink-0 overflow-hidden rounded-[50%] ring-1 ring-gilt-400/60 ring-offset-4 ring-offset-ink md:h-28 md:w-[5.5rem]">
-              <Image src="/assets/images/profile/portrait.jpg" alt="Erin Scott" fill sizes="96px" className="object-cover object-[60%_35%]" />
+            <div className="relative h-36 w-28 shrink-0 overflow-hidden rounded-[50%] ring-1 ring-gilt-400/60 ring-offset-4 ring-offset-ink md:h-44 md:w-[8.5rem]">
+              <Image src="/assets/images/profile/portrait.jpg" alt="Erin Scott" fill sizes="(min-width: 768px) 136px, 112px" className="object-cover object-[60%_35%]" />
             </div>
-            <h2 className="font-display text-4xl leading-tight text-ivory md:text-5xl">{about.heading}</h2>
+            {/* Her motto is the heading. */}
+            <h2 className="font-display text-2xl italic leading-snug text-ivory md:text-[1.7rem]">{site.tagline.join(' ')}</h2>
           </div>
-          {/* Her motto, set as an epigraph to the bio. */}
-          <p className="mt-5 border-l border-gilt-400/50 pl-4 font-display text-lg italic leading-snug text-gilt-100/90 md:text-xl">
-            {site.tagline.join(' ')}
-          </p>
-          <p className="mt-4 text-sm leading-relaxed text-ivory/75 md:text-base">{about.body}</p>
+          <p className="mt-5 text-sm leading-relaxed text-ivory/75 md:text-base">{about.body}</p>
           <dl className="mt-5 space-y-3 border-t border-ivory/10 pt-5 md:mt-6 md:pt-6">
             {about.timeline.map((t, i) => (
               <div key={t.year} className={`grid-cols-[3.5rem_1fr] gap-3 ${i < 2 ? 'grid' : 'hidden md:grid'}`}>

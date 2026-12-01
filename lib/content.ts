@@ -16,8 +16,7 @@ export const site = {
 };
 
 export const about = {
-  heading: 'Defining a legacy',
-  body: 'Redefining limits, fighting for wins, bringing it all in all ways. Every project is a chance to push boundaries and create products that users love and businesses value.',
+  body: 'I exist to learn. Every project is a new subject: the people it’s for, the systems underneath, the craft of making it feel right. Design and code are how I study the world, and whatever I learn goes straight into the next thing I make.',
   pillars: [
     { title: 'Design', text: 'User-centered work backed by research, data, and measurable outcomes.' },
     { title: 'Build', text: 'Technical execution with modern frameworks, performance, and scale in mind.' },
