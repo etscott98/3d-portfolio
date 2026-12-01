@@ -26,6 +26,23 @@ export default function CaseStudyReader() {
     setReadingProgress(0.15 + 0.7 * (el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)));
   }, [stop]);
 
+  // While reading, the page is held still, so the wheel scrolls the case
+  // study wherever the cursor is (over the statue, or where the plaque was),
+  // and the reader takes focus so keys scroll it straight away.
+  useEffect(() => {
+    if (!stop) return;
+    const el = scroller.current;
+    el?.focus({ preventScroll: true });
+    const onWheel = (e: WheelEvent) => {
+      // Anything with its own scrolling (the reader itself, the image viewer, the curator) keeps the wheel.
+      if (!el || (e.target as HTMLElement).closest?.('[data-lenis-prevent]')) return;
+      e.preventDefault();
+      el.scrollBy({ top: e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY });
+    };
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => window.removeEventListener('wheel', onWheel);
+  }, [stop]);
+
   // Escape closes (and ends a tour: the opt-out is always one key away).
   useEffect(() => {
     if (!stop) return;
@@ -139,7 +156,7 @@ export default function CaseStudyReader() {
           </div>
 
           {/* Body: scrolls on its own; its progress turns the statue. */}
-          <div ref={scroller} onScroll={onScroll} data-lenis-prevent className="cs-figures relative flex-1 overflow-y-auto px-5 py-6 md:px-8">
+          <div ref={scroller} onScroll={onScroll} data-lenis-prevent tabIndex={-1} className="cs-figures relative flex-1 overflow-y-auto px-5 py-6 outline-none md:px-8">
             <p className="font-display text-xl leading-snug text-ivory/85">{project.subtitle}</p>
             <p className="mt-4 leading-relaxed text-ivory/70">{project.summary}</p>
             <div className="mt-6">
