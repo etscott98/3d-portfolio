@@ -110,3 +110,14 @@ html[data-reading] .plaque {
 html[data-curator-active] .hero-extra {
   display: none;
 }
+
+/* Case-study figures are numbered within each study: Fig. I, Fig. II… */
+.cs-figures {
+  counter-reset: cs-fig;
+}
+.cs-fig figcaption {
+  counter-increment: cs-fig;
+}
+.cs-fig-label::before {
+  content: 'Fig. ' counter(cs-fig, upper-roman);
+}

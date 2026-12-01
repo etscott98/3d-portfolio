@@ -38,7 +38,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
   ].filter((m): m is { label: string; value: string } => m !== null);
 
   return (
-    <article className="min-h-screen bg-ink pb-24 text-ivory">
+    <article className="cs-figures min-h-screen bg-ink pb-24 text-ivory">
       {/* Title */}
       <header className="mx-auto max-w-6xl px-4 pt-28 md:px-8 md:pt-36">
         <Link href={back} className="text-xs uppercase tracking-[0.2em] text-ivory/50 hover:text-gilt-200">

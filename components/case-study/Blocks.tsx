@@ -1,5 +1,7 @@
-import Image from 'next/image';
-import type { Block, Chapter, Figure, Stat } from '@/lib/projectData';
+import type { Block, Chapter, Stat } from '@/lib/projectData';
+import FigureView from './FigureView';
+
+export { FigureView };
 
 /**
  * Renders case-study chapters. Shared by the in-gallery reader (compact) and
@@ -39,28 +41,6 @@ export function Stats({ items, compact = false }: { items: Stat[]; compact?: boo
         </div>
       ))}
     </dl>
-  );
-}
-
-export function FigureView({ figure, compact, sizes }: { figure: Figure; compact: boolean; sizes: string }) {
-  return (
-    <figure>
-      {/* A gilt hairline frame, like a mounted print. */}
-      <a href={figure.src} target="_blank" rel="noreferrer" className="block border border-gilt-400/25 bg-black/40 p-1.5 transition-colors hover:border-gilt-400/60">
-        <Image
-          src={figure.src}
-          alt={figure.alt}
-          width={1600}
-          height={1000}
-          sizes={sizes}
-          className="h-auto w-full"
-          unoptimized={figure.src.endsWith('.svg')}
-        />
-      </a>
-      {figure.caption && (
-        <figcaption className={`mt-2 font-display italic text-ivory/55 ${compact ? 'text-sm' : 'text-base'}`}>{figure.caption}</figcaption>
-      )}
-    </figure>
   );
 }
 
@@ -150,7 +130,7 @@ export function BlockView({ block, compact = false }: { block: Block; compact?: 
       return <FigureView figure={block.figure} compact={compact} sizes={sizes} />;
     case 'gallery':
       return (
-        <div className={`grid gap-4 ${block.figures.length > 1 && !compact ? 'md:grid-cols-2' : ''} ${compact && block.figures.length > 1 ? 'grid-cols-2' : ''}`}>
+        <div className={`grid items-start ${compact ? 'gap-3' : 'gap-6'} ${block.figures.length > 1 && !compact ? 'md:grid-cols-2' : ''} ${compact && block.figures.length > 1 ? 'grid-cols-2' : ''}`}>
           {block.figures.map((f, i) => (
             <FigureView key={i} figure={f} compact={compact} sizes={compact ? '320px' : '(max-width: 768px) 100vw, 450px'} />
           ))}
@@ -158,11 +138,16 @@ export function BlockView({ block, compact = false }: { block: Block; compact?: 
       );
     case 'video':
       return (
-        <figure>
-          <div className="border border-gilt-400/25 bg-black/40 p-1.5">
-            <video src={block.src} className="h-auto w-full" autoPlay muted loop playsInline preload="metadata" />
+        <figure className="cs-fig">
+          <div className="overflow-hidden rounded-xl ring-1 ring-ivory/10 shadow-[0_28px_60px_-24px_rgba(0,0,0,0.85),0_10px_24px_-12px_rgba(0,0,0,0.6)]">
+            <video src={block.src} className="block h-auto w-full" autoPlay muted loop playsInline preload="metadata" />
           </div>
-          {block.caption && <figcaption className="mt-2 font-display italic text-ivory/55">{block.caption}</figcaption>}
+          {block.caption && (
+            <figcaption className={`mt-3 flex gap-3 ${compact ? 'text-[0.95rem]' : 'text-base md:text-lg'}`}>
+              <span aria-hidden className="cs-fig-label mt-[0.2em] shrink-0 text-[10px] uppercase tracking-[0.22em] text-gilt-300/80" />
+              <span className="border-l border-gilt-400/30 pl-3 font-display italic leading-snug text-ivory/70">{block.caption}</span>
+            </figcaption>
+          )}
         </figure>
       );
   }

@@ -22,7 +22,19 @@ export interface Figure {
   src: string;
   alt: string;
   caption?: string;
+  /**
+   * How it's mounted (components/case-study/FigureView.tsx):
+   * stage: a cut-out (transparent PNG) floating in a pool of warm light;
+   * window: a desktop screenshot in a slim window frame;
+   * photo: a photographed mockup, rounded with a soft vignette;
+   * paper: a sketch or diagram on paper, printed on a parchment mat.
+   */
+  frame?: Frame;
+  /** Very tall sheets: show the top, faded, with the whole sheet a click away. */
+  crop?: boolean;
 }
+
+export type Frame = 'stage' | 'window' | 'photo' | 'paper';
 
 export type Block =
   /** An opening paragraph, set larger. */
@@ -114,7 +126,7 @@ export const projectData: Record<string, Project> = {
     team: 'Mobile and firmware engineers, customer support, a 20-person beta cohort',
     tags: ['Lead UI/UX Designer', 'Mobile App Redesign', 'Ecosystem Design', 'Beta Program Lead'],
     tools: ['Figma', 'Miro', 'Prototyping', 'User Research'],
-    cover: { src: `${IMG}/flologic/image of all new pages.png`, alt: 'The redesigned FloLogic app screens' },
+    cover: { src: `${IMG}/flologic/image of all new pages.png`, alt: 'The redesigned FloLogic app screens', frame: 'stage' },
     summary:
       'FloLogic grew from a single smart water valve into a whole ecosystem of gateways, valves and sensors, and its app could not keep up. Erin rebuilt it around where devices are rather than what they are, built the design system behind it, and ran the beta that proved it.',
     impacts: [
@@ -141,7 +153,7 @@ export const projectData: Record<string, Project> = {
               text: 'A Gateway hub on the router, managing Thread-connected valves, environmental sensors and dry-contact triggers beneath it.',
             },
           },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/screenshots of old app.avif`, alt: 'Screens from the original FloLogic app', caption: 'The original app: built for one device, one level deep.' } },
+          { kind: 'figure', figure: { src: `${IMG}/flologic/screenshots of old app.avif`, alt: 'Screens from the original FloLogic app', caption: 'The original app: built for one device, one level deep.', frame: 'photo' } },
           {
             kind: 'list',
             items: [
@@ -157,7 +169,7 @@ export const projectData: Record<string, Project> = {
             title: 'The first attempt',
             text: 'Our first instinct was to make legacy Wi-Fi valves and new Gateway valves look identical, assuming users would read them as the same thing. It failed in beta testing.',
           },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/image of first take.png`, alt: 'First attempt at the new interface', caption: 'The first take: visual consistency that hid the real structure.' } },
+          { kind: 'figure', figure: { src: `${IMG}/flologic/image of first take.png`, alt: 'First attempt at the new interface', caption: 'The first take: visual consistency that hid the real structure.', frame: 'stage' } },
         ],
       },
       {
@@ -186,7 +198,7 @@ export const projectData: Record<string, Project> = {
               },
             ],
           },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/flologic wireframes.jpg`, alt: 'Hand-drawn wireframes for the new app structure', caption: 'Early wireframes exploring the tab bar, device tree and settings.' } },
+          { kind: 'figure', figure: { src: `${IMG}/flologic/flologic wireframes.jpg`, alt: 'Hand-drawn wireframes for the new app structure', caption: 'Early wireframes exploring the tab bar, device tree and settings.', frame: 'paper', crop: true } },
         ],
       },
       {
@@ -203,7 +215,7 @@ export const projectData: Record<string, Project> = {
             before: { label: 'Device-type framing', title: 'Technical and abstract', text: '“You have a GConnect valve, a legacy valve, a Gateway, and sensors…”' },
             after: { label: 'Location framing', title: 'Spatial and familiar', text: '“This is your house. These are the devices protecting it.”' },
           },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/showing the transformation from device-centric to location-centric.png`, alt: 'Device-centric versus location-centric layouts', caption: 'From a list of hardware to a map of the home.' } },
+          { kind: 'figure', figure: { src: `${IMG}/flologic/showing the transformation from device-centric to location-centric.png`, alt: 'Device-centric versus location-centric layouts', caption: 'From a list of hardware to a map of the home.', frame: 'stage' } },
           {
             kind: 'cards',
             items: [
@@ -221,8 +233,8 @@ export const projectData: Record<string, Project> = {
               },
             ],
           },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/picture of old app menu bar and new menu bar.png`, alt: 'The old menu next to the new tab bar', caption: 'Old menu and new tab bar.' } },
-          { kind: 'figure', figure: { src: `${IMG}/flologic/before Gateway settings and after.png`, alt: 'Gateway settings before and after', caption: 'Gateway settings, before and after.' } },
+          { kind: 'figure', figure: { src: `${IMG}/flologic/picture of old app menu bar and new menu bar.png`, alt: 'The old menu next to the new tab bar', caption: 'Old menu and new tab bar.', frame: 'stage' } },
+          { kind: 'figure', figure: { src: `${IMG}/flologic/before Gateway settings and after.png`, alt: 'Gateway settings before and after', caption: 'Gateway settings, before and after.', frame: 'stage' } },
         ],
       },
       {
@@ -297,7 +309,7 @@ export const projectData: Record<string, Project> = {
     role: 'Sole Product Designer',
     tags: ['Lead Product Designer', 'B2B Dashboard', 'MVP', 'Property Management'],
     tools: ['Figma', 'MAUI / Telerik', 'User Testing', 'Design Systems'],
-    cover: { src: `${IMG}/user dashboard/thumbnail.png`, alt: 'The FloLogic property dashboard' },
+    cover: { src: `${IMG}/user dashboard/thumbnail.png`, alt: 'The FloLogic property dashboard', frame: 'photo' },
     summary:
       'When FloLogic moved into commercial properties, sales needed a dashboard to demo, fast. Erin designed it from scratch around properties rather than devices, so property managers understood their whole system at a glance.',
     impacts: [
@@ -334,10 +346,10 @@ export const projectData: Record<string, Project> = {
           {
             kind: 'gallery',
             figures: [
-              { src: `${IMG}/user dashboard/image of design before 1.png`, alt: 'Original dashboard layout' },
-              { src: `${IMG}/user dashboard/image of design before 2.png`, alt: 'Original dashboard with PinPoints separated out' },
-              { src: `${IMG}/user dashboard/image of design before3.png`, alt: 'Original dashboard without clear hierarchy' },
-              { src: `${IMG}/user dashboard/image of design before4.png`, alt: 'Original dashboard detail view' },
+              { src: `${IMG}/user dashboard/image of design before 1.png`, alt: 'Original dashboard layout', frame: 'window' },
+              { src: `${IMG}/user dashboard/image of design before 2.png`, alt: 'Original dashboard with PinPoints separated out', frame: 'window' },
+              { src: `${IMG}/user dashboard/image of design before3.png`, alt: 'Original dashboard without clear hierarchy', frame: 'window' },
+              { src: `${IMG}/user dashboard/image of design before4.png`, alt: 'Original dashboard detail view', frame: 'window' },
             ],
           },
         ],
@@ -362,11 +374,11 @@ export const projectData: Record<string, Project> = {
           {
             kind: 'gallery',
             figures: [
-              { src: `${IMG}/user dashboard/new design.png`, alt: 'New dashboard with a property hierarchy' },
-              { src: `${IMG}/user dashboard/new design 2.png`, alt: 'New dashboard showing device grouping' },
+              { src: `${IMG}/user dashboard/new design.png`, alt: 'New dashboard with a property hierarchy', frame: 'window' },
+              { src: `${IMG}/user dashboard/new design 2.png`, alt: 'New dashboard showing device grouping', frame: 'window' },
             ],
           },
-          { kind: 'figure', figure: { src: `${IMG}/user dashboard/thumbnail.png`, alt: 'The final dashboard MVP', caption: 'The shipped MVP: clear, purposeful, and ready for B2B demos.' } },
+          { kind: 'figure', figure: { src: `${IMG}/user dashboard/thumbnail.png`, alt: 'The final dashboard MVP', caption: 'The shipped MVP: clear, purposeful, and ready for B2B demos.', frame: 'photo' } },
         ],
       },
       {
@@ -393,7 +405,7 @@ export const projectData: Record<string, Project> = {
     team: 'Two engineers, with the customer service team',
     tags: ['Lead Product Designer', 'Internal Tools', 'Workflow Design', 'AI Integration'],
     tools: ['Blazor', 'Telerik', 'User Testing', 'Naturalistic Observation'],
-    cover: { src: `${IMG}/admintool/Main Card Photo mockup.png`, alt: 'The redesigned AdminTool' },
+    cover: { src: `${IMG}/admintool/Main Card Photo mockup.png`, alt: 'The redesigned AdminTool', frame: 'photo' },
     summary:
       'FloLogic’s support team juggled five programs per call and pinged engineering ten times a day. Erin observed how they really worked, then redesigned AdminTool around locations, with AI ticket parsing and automated warranty checks, so both teams could work in one place.',
     impacts: [
@@ -423,7 +435,7 @@ export const projectData: Record<string, Project> = {
             { value: '~1 hr', label: 'Per ticket for support, plus ~1 hr for engineering on returns' },
             { value: '~10', label: 'Pings to engineering every day' },
           ] },
-          { kind: 'figure', figure: { src: `${IMG}/admintool/Old AdminTool Design.png`, alt: 'The original AdminTool interface', caption: 'The original tool: fragmented and organised by device ID.' } },
+          { kind: 'figure', figure: { src: `${IMG}/admintool/Old AdminTool Design.png`, alt: 'The original AdminTool interface', caption: 'The original tool: fragmented and organised by device ID.', frame: 'window' } },
         ],
       },
       {
@@ -443,7 +455,7 @@ export const projectData: Record<string, Project> = {
               { term: 'Ticket analysis.', text: 'Reviewing Freshdesk ticket types and frequency to find the most common, most expensive problems.' },
             ],
           },
-          { kind: 'figure', figure: { src: `${IMG}/admintool/hotspots -admintoool.png`, alt: 'Heatmap of AdminTool usage', caption: 'Heatmaps showed what was critical and what was ignored.' } },
+          { kind: 'figure', figure: { src: `${IMG}/admintool/hotspots -admintoool.png`, alt: 'Heatmap of AdminTool usage', caption: 'Heatmaps showed what was critical and what was ignored.', frame: 'window' } },
           {
             kind: 'cards',
             items: [
@@ -516,7 +528,7 @@ export const projectData: Record<string, Project> = {
     team: 'A small founding team; part-time alongside a full-time role',
     tags: ['Sole Designer', 'AI App Design', 'Custom Animation', 'Mobile UI'],
     tools: ['Illustrator', 'Rive', 'Prototyping'],
-    cover: { src: `${IMG}/circadia/in-hand.avif`, alt: 'Circadia running on a phone' },
+    cover: { src: `${IMG}/circadia/in-hand.avif`, alt: 'Circadia running on a phone', frame: 'photo' },
     summary:
       'Circadia began as a dream journal and became a nightly ritual. As sole designer, Erin built its identity, design system and every flow, and turned onboarding from a form into the first step of the ritual, reaching 100% completion in beta.',
     impacts: [
@@ -573,7 +585,7 @@ export const projectData: Record<string, Project> = {
               },
             ],
           },
-          { kind: 'figure', figure: { src: `${IMG}/circadia/design-system.webp`, alt: 'Circadia typography and colour tokens', caption: 'Type and colour tokens from the design system.' } },
+          { kind: 'figure', figure: { src: `${IMG}/circadia/design-system.webp`, alt: 'Circadia typography and colour tokens', caption: 'Type and colour tokens from the design system.', frame: 'stage' } },
         ],
       },
       {
@@ -581,8 +593,8 @@ export const projectData: Record<string, Project> = {
         title: 'Mapping the night',
         summary: 'User flows for onboarding, manifestation guides and tests, and the wireframes that explored them.',
         blocks: [
-          { kind: 'figure', figure: { src: `${IMG}/circadia/user-flows.webp`, alt: 'User flow maps for Circadia', caption: 'Flows for onboarding, the manifestation guide, the unconscious test and its report.' } },
-          { kind: 'figure', figure: { src: `${IMG}/circadia/wireframes.webp`, alt: 'Hand-drawn Circadia wireframes', caption: 'Wireframe sheets exploring each flow.' } },
+          { kind: 'figure', figure: { src: `${IMG}/circadia/user-flows.webp`, alt: 'User flow maps for Circadia', caption: 'Flows for onboarding, the manifestation guide, the unconscious test and its report.', frame: 'paper', crop: true } },
+          { kind: 'figure', figure: { src: `${IMG}/circadia/wireframes.webp`, alt: 'Hand-drawn Circadia wireframes', caption: 'Wireframe sheets exploring each flow.', frame: 'paper', crop: true } },
         ],
       },
       {
@@ -604,8 +616,8 @@ export const projectData: Record<string, Project> = {
           {
             kind: 'gallery',
             figures: [
-              { src: `${IMG}/circadia/circadia 1.webp`, alt: 'Circadia screens showing moon phases' },
-              { src: `${IMG}/circadia/Circadia Mudras.png`, alt: 'Mudra illustrations from Circadia' },
+              { src: `${IMG}/circadia/circadia 1.webp`, alt: 'Circadia screens showing moon phases', frame: 'photo' },
+              { src: `${IMG}/circadia/Circadia Mudras.png`, alt: 'Mudra illustrations from Circadia', frame: 'stage' },
             ],
           },
           { kind: 'quote', text: 'With limited features, the experience had to carry emotional weight: subtle micro-interactions, calm pacing, seamless transitions. Everything needed to feel intentional.', by: 'Erin' },
