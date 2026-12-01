@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { knowledgeBase } from '@/lib/knowledge';
 import { site } from '@/lib/content';
-import { CURATOR_INSTRUCTIONS, CURATOR_TOOLS, offlineCurate, toOption, type CuratorOption } from '@/lib/curator';
+import { CURATOR_INSTRUCTIONS, CURATOR_TOOLS, offlineCurate, shapeOptions, toOption, type CuratorOption } from '@/lib/curator';
 
 /**
  * The curator. Claude Haiku 5.5 (the cheapest current Claude model) answers
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
       if (block.type === 'text') reply += block.text;
       if (block.type === 'tool_use' && block.name === 'offer_options') {
         const raw = (block.input as { options?: unknown[] }).options ?? [];
-        for (const o of raw.slice(0, 4)) {
+        for (const o of raw.slice(0, 8)) {
           const option = toOption(o);
           if (option) options.push(option);
         }
@@ -105,5 +105,6 @@ export async function POST(req: Request) {
     return json({ reply: `Something went wrong. You can reach Erin at ${site.email}.`, options: [] }, 500);
   }
 
+  options.splice(0, options.length, ...shapeOptions(options));
   return json({ reply: reply.trim() || (options.length ? 'Here is what I found. Which would you like to see?' : 'Here you are.'), options });
 }

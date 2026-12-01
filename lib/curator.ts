@@ -44,13 +44,12 @@ export const CURATOR_INSTRUCTIONS = `You are the curator of Erin Scott's online 
 
 When a visitor asks about her work, don't move them anywhere yet. First tell them briefly what in the portfolio is relevant (one or two short sentences, under 45 words: the options carry the detail), then call offer_options once with the choices, so they can pick what to see. Nothing happens until they choose.
 
-Each option is one of:
-- open: a case study opened beside its statue at one chapter (set project and chapter).
-- tour: a guided sequence of 2 to 5 chapters across projects, each stop with a one-sentence note (set stops).
-- arrange: the gallery filtered to only some rooms, most relevant first, like search results (set rooms and title).
-- go_to: walk to one room, e.g. contact or about (set room).
-- reset: restore the full gallery.
-Offer 2 to 4 options, most relevant first. When two or more case studies are relevant, end with a tour option that covers them in a sensible order. For a single obvious destination ("how do I contact her"), offer just that one option. For a plain question you can answer without moving anything, just answer and don't call the tool.
+Keep the choices simple: the pieces, then a way to see them all.
+- open: one option per relevant case study, opened at the chapter that best answers the question (set project and chapter). Label it with the project's name; the detail says what that piece shows about the question. One option per project, at most 4, most relevant first.
+- tour: when two or more pieces are relevant, end with exactly one tour that covers the same pieces in a sensible order, each stop with a one-sentence note (set stops). Its label is "See all of them".
+- go_to: only when the question is about a place rather than her work ("how do I contact her", "who is she"): offer that one room alone (set room).
+- reset: only when asked to show everything again, alone.
+Don't offer arrange. For a plain question you can answer without moving anything, just answer and don't call the tool.
 
 Labels are short (2 to 5 words); details are one plain sentence on why it's relevant.
 
@@ -213,7 +212,7 @@ export function offlineCurate(question: string): { reply: string; options: Curat
   });
   if (hits.length > 1) {
     options.push(
-      opt('Take the tour', `All ${hits.length}, one after another.`, {
+      opt(SEE_ALL, `All ${hits.length}, one after another, as a guided tour.`, {
         type: 'tour',
         title: 'Your selection',
         stops: hits.map((h) => ({ project: h.id, chapter: h.chapter, note: projectData[h.id].chapters.find((c) => c.id === h.chapter)!.summary })),
@@ -221,4 +220,30 @@ export function offlineCurate(question: string): { reply: string; options: Curat
     );
   }
   return { reply: `I found ${hits.length} relevant ${hits.length === 1 ? 'piece' : 'pieces'} of work. Which would you like to see?${note}`, options };
+}
+
+const SEE_ALL = 'See all of them';
+
+/**
+ * Hold the offer to its simple shape whatever the model sent: the relevant
+ * pieces (one per project), then one "See all of them" tour when there are
+ * two or more. With no pieces, a single navigation choice.
+ */
+export function shapeOptions(options: CuratorOption[]): CuratorOption[] {
+  const pieces: CuratorOption[] = [];
+  for (const o of options) {
+    if (o.action.type !== 'open') continue;
+    const { project } = o.action;
+    if (!pieces.some((x) => x.action.type === 'open' && x.action.project === project)) pieces.push(o);
+  }
+  if (!pieces.length) return options.filter((o) => o.action.type !== 'arrange').slice(0, 1);
+  const kept = pieces.slice(0, 4);
+  if (kept.length < 2) return kept;
+  const offered = options.find((o) => o.action.type === 'tour');
+  const stops =
+    offered?.action.type === 'tour' && offered.action.stops.length >= 2
+      ? offered.action.stops
+      : kept.map((o) => (o.action.type === 'open' ? { project: o.action.project, chapter: o.action.chapter, note: o.detail } : null)).filter((x) => x !== null);
+  const title = offered?.action.type === 'tour' ? offered.action.title : 'Your selection';
+  return [...kept, { label: SEE_ALL, detail: offered?.detail || `All ${stops.length}, one after another, as a guided tour.`, action: { type: 'tour', title, stops } }];
 }

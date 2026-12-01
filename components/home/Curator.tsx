@@ -32,17 +32,20 @@ export default function Curator() {
   return (
     <div>
       <p className="roman text-xs text-gilt-300">The curator</p>
-      <h2 className="mt-1 font-display text-2xl leading-tight text-ivory md:text-3xl">What would you like to see?</h2>
+      {/* The opening question; once the conversation starts, the answer takes its place. */}
+      {!chat.busy && !chat.reply && chat.turns.length === 0 && (
+        <h2 className="mt-1 font-display text-2xl leading-tight text-ivory md:text-3xl">What would you like to see?</h2>
+      )}
 
       {/* The conversation reads top-down, like a chat: answer above, field below. */}
       <div aria-live="polite">
         {chat.busy ? (
-          <div className="mt-4">
+          <div className="mt-2">
             <p className="text-xs uppercase tracking-[0.18em] text-ivory/40">You asked: {chat.question}</p>
             <p className="mt-1 animate-pulse font-display text-lg italic text-ivory/50">The curator is considering…</p>
           </div>
         ) : chat.reply ? (
-          <div className="mt-4">
+          <div className="mt-2">
             {chat.question && <p className="text-xs uppercase tracking-[0.18em] text-ivory/40">You asked: {chat.question}</p>}
             <p className="mt-1 font-display text-lg leading-snug text-ivory md:text-xl">{chat.reply}</p>
             <div data-lenis-prevent className="max-h-[42svh] overflow-y-auto">
