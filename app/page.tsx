@@ -101,23 +101,10 @@ export default function Home() {
             <h2 className="font-display text-2xl italic leading-snug text-ivory md:text-[1.7rem]">{site.tagline.join(' ')}</h2>
           </div>
           <p className="mt-5 text-sm leading-relaxed text-ivory/75 md:text-base">{about.body}</p>
-          <ul aria-label="Things I love" className="mt-4 flex flex-wrap gap-2">
-            {about.likes.map((l) => (
-              <li key={l} className="rounded-full border border-gilt-400/25 px-3 py-1 text-xs text-ivory/70">
-                {l}
-              </li>
-            ))}
-          </ul>
-          <dl className="mt-5 space-y-3 border-t border-ivory/10 pt-5 md:mt-6 md:pt-6">
-            {about.timeline.map((t, i) => (
-              <div key={t.year} className={`grid-cols-[3.5rem_1fr] gap-3 ${i < 2 ? 'grid' : 'hidden md:grid'}`}>
-                <dt className="font-display text-lg text-gilt-300">{t.year}</dt>
-                <dd className="text-sm text-ivory/70">
-                  <span className="text-ivory">{t.title}.</span> {t.text}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {/* The person, after the work: a quieter note to close on. */}
+          <p className="mt-5 border-t border-ivory/10 pt-5 font-display text-lg italic leading-snug text-ivory/70 md:mt-6 md:pt-6">
+            {about.personal}
+          </p>
         </Station>
 
         <Station id="contact" anchor="contact" height="h-[220vh]" width="lg">
